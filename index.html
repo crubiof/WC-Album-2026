@@ -1,0 +1,564 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>World Cup 2026 — Sticker Tracker</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Archivo:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg:#0a0e1a; --bg2:#0f1424; --surf:#161d33; --surf2:#1d2745;
+    --line:#27314f; --txt:#eef2ff; --mut:#8b97bd;
+    --lime:#d8ff3e; --gold:#ffce47; --teal:#3ddc84; --miss:#ff5277;
+    --shadow:0 8px 30px rgba(0,0,0,.45);
+  }
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  html,body{margin:0;padding:0}
+  body{
+    font-family:'Archivo',system-ui,sans-serif;background:var(--bg);color:var(--txt);
+    padding-bottom:84px;min-height:100vh;
+    background-image:radial-gradient(circle at 15% -10%,rgba(216,255,62,.07),transparent 45%),radial-gradient(circle at 90% 5%,rgba(61,220,132,.06),transparent 40%);
+  }
+  .wrap{max-width:560px;margin:0 auto;padding:0 14px}
+  h1,h2,h3,.bebas{font-family:'Bebas Neue',sans-serif;letter-spacing:.5px;font-weight:400}
+
+  /* Header */
+  header{padding:20px 0 8px;display:flex;align-items:center;justify-content:space-between}
+  .logo{display:flex;align-items:center;gap:10px}
+  .ball{width:34px;height:34px;border-radius:50%;background:conic-gradient(#fff 0 25%,#111 0 50%,#fff 0 75%,#111 0);border:2px solid #fff;box-shadow:0 0 0 2px var(--bg),0 4px 12px rgba(0,0,0,.5)}
+  .logo h1{font-size:27px;line-height:.9;margin:0}
+  .logo h1 span{color:var(--lime)}
+  .logo small{display:block;font-family:'Archivo';font-size:10px;letter-spacing:2px;color:var(--mut);text-transform:uppercase;font-weight:700;margin-top:2px}
+  .gear{background:var(--surf);border:1px solid var(--line);color:var(--txt);width:42px;height:42px;border-radius:12px;font-size:18px;cursor:pointer;display:grid;place-items:center}
+
+  /* Views */
+  .view{display:none;animation:fade .35s ease}
+  .view.active{display:block}
+  @keyframes fade{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+
+  /* Dashboard hero */
+  .hero{background:linear-gradient(145deg,var(--surf2),var(--surf));border:1px solid var(--line);border-radius:20px;padding:22px;margin:8px 0 14px;box-shadow:var(--shadow);position:relative;overflow:hidden}
+  .hero::after{content:"";position:absolute;right:-40px;top:-40px;width:160px;height:160px;border-radius:50%;background:radial-gradient(circle,rgba(216,255,62,.12),transparent 70%)}
+  .ring-row{display:flex;align-items:center;gap:20px}
+  .ring{--p:0;width:108px;height:108px;border-radius:50%;flex:none;display:grid;place-items:center;
+    background:conic-gradient(var(--lime) calc(var(--p)*1%),#222a45 0);transition:background .8s ease}
+  .ring i{width:84px;height:84px;border-radius:50%;background:var(--surf);display:grid;place-items:center;flex-direction:column;text-align:center}
+  .ring b{font-family:'Bebas Neue';font-size:34px;line-height:.8;color:var(--lime)}
+  .ring s{font-family:'Archivo';text-decoration:none;font-size:9px;letter-spacing:1.5px;color:var(--mut);text-transform:uppercase;margin-top:3px}
+  .hero-meta h2{font-size:22px;margin:0 0 4px}
+  .hero-meta p{margin:0;color:var(--mut);font-size:13px;line-height:1.5}
+  .hero-meta b{color:var(--txt)}
+
+  /* Stat cards */
+  .stats{display:grid;grid-template-columns:repeat(2,1fr);gap:10px;margin-bottom:18px}
+  .stat{background:var(--surf);border:1px solid var(--line);border-radius:16px;padding:14px}
+  .stat .n{font-family:'Bebas Neue';font-size:32px;line-height:.85}
+  .stat .l{font-size:11px;color:var(--mut);text-transform:uppercase;letter-spacing:1px;font-weight:700;margin-top:4px}
+  .stat.miss .n{color:var(--miss)} .stat.spare .n{color:var(--teal)}
+  .stat.have .n{color:var(--gold)} .stat.need .n{color:var(--lime)}
+
+  .sect-title{font-size:20px;margin:18px 0 10px;display:flex;align-items:center;gap:8px}
+  .sect-title::before{content:"";width:5px;height:18px;background:var(--lime);border-radius:3px}
+
+  /* Group progress rows */
+  .grow{background:var(--surf);border:1px solid var(--line);border-radius:14px;padding:12px 14px;margin-bottom:9px;cursor:pointer;transition:.2s}
+  .grow:active{transform:scale(.99)}
+  .grow .top{display:flex;justify-content:space-between;align-items:center;margin-bottom:9px}
+  .grow .gtag{font-family:'Bebas Neue';font-size:22px;color:var(--lime)}
+  .grow .flags{font-size:16px;letter-spacing:1px}
+  .grow .pct{font-family:'Bebas Neue';font-size:18px;color:var(--mut)}
+  .bar{height:8px;background:#222a45;border-radius:6px;overflow:hidden}
+  .bar i{display:block;height:100%;background:linear-gradient(90deg,var(--teal),var(--lime));border-radius:6px;width:0;transition:width .8s ease}
+
+  /* Register: chips */
+  .chips{display:flex;gap:8px;overflow-x:auto;padding:10px 0 14px;scrollbar-width:none}
+  .chips::-webkit-scrollbar{display:none}
+  .chip{flex:none;background:var(--surf);border:1px solid var(--line);color:var(--mut);padding:9px 15px;border-radius:30px;font-weight:700;font-size:13px;cursor:pointer;font-family:'Bebas Neue';letter-spacing:1px;font-size:16px}
+  .chip.on{background:var(--lime);color:#0a0e1a;border-color:var(--lime)}
+
+  /* Team accordion */
+  .team{background:var(--surf);border:1px solid var(--line);border-radius:14px;margin-bottom:9px;overflow:hidden}
+  .team .head{display:flex;align-items:center;gap:11px;padding:13px 14px;cursor:pointer}
+  .team .fl{font-size:23px;flex:none}
+  .team .nm{font-weight:800;font-size:15px;flex:1}
+  .team .nm small{display:block;color:var(--mut);font-weight:600;font-size:11px;margin-top:1px}
+  .team .mini{font-family:'Bebas Neue';font-size:17px;color:var(--mut);flex:none}
+  .team .mini.done{color:var(--gold)}
+  .team .chev{color:var(--mut);transition:.25s;flex:none;font-size:13px}
+  .team.open .chev{transform:rotate(180deg)}
+  .gridwrap{display:none;position:relative;padding:6px 12px 16px}
+  .team.open .gridwrap{display:block}
+  .wm{position:absolute;inset:6px 12px 16px;display:flex;align-items:center;justify-content:center;font-size:160px;line-height:1;opacity:.1;filter:blur(.5px) saturate(1.3);pointer-events:none;z-index:0;overflow:hidden}
+  .grid{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;position:relative;z-index:1}
+  .cell{position:relative;aspect-ratio:1;border-radius:11px;border:1.5px dashed var(--line);background:var(--bg2);display:grid;place-items:center;cursor:pointer;user-select:none;transition:transform .12s,border-color .12s,background .12s;touch-action:manipulation}
+  .cell:active{transform:scale(.92)}
+  .cell.pressing{transform:scale(.82) !important;box-shadow:0 0 0 2px var(--miss),0 0 18px rgba(255,82,119,.45)}
+  .cell .qty{font-family:'Bebas Neue';font-size:42px;line-height:.72;text-shadow:0 0 18px currentColor;transition:color .18s}
+  .cell .snum{position:absolute;top:6px;left:8px;font-size:13px;font-weight:800;color:var(--mut);letter-spacing:.3px}
+  .hint{font-size:12px;color:var(--mut);text-align:center;padding:2px 0 8px}
+  .legend{display:flex;align-items:center;gap:9px;justify-content:center;padding:0 0 6px;font-size:10px;font-weight:800;text-transform:uppercase;letter-spacing:.6px}
+  .legend .grad{height:9px;width:130px;border-radius:6px;background:linear-gradient(90deg,hsl(0,75%,50%),hsl(40,75%,50%),hsl(80,72%,48%),hsl(120,68%,44%),hsl(180,75%,50%),hsl(240,75%,56%))}
+  .legtxt{font-size:11px;color:var(--mut);text-align:center;padding-bottom:16px}
+  .legtxt b{color:hsl(120,70%,55%)}
+
+  /* Exchange */
+  .xbtns{display:flex;gap:9px;margin:6px 0 16px}
+  .xbtn{flex:1;background:var(--surf);border:1px solid var(--line);color:var(--txt);padding:13px;border-radius:13px;font-weight:800;font-size:13px;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:7px}
+  .xbtn.primary{background:var(--lime);color:#0a0e1a;border-color:var(--lime)}
+  .xcard{background:var(--surf);border:1px solid var(--line);border-radius:16px;padding:16px;margin-bottom:14px}
+  .xcard h3{font-size:20px;margin:0 0 3px;display:flex;align-items:center;gap:8px}
+  .xcard .sub{color:var(--mut);font-size:12px;margin-bottom:12px}
+  .xline{display:flex;gap:9px;padding:8px 0;border-top:1px solid var(--line);font-size:13px}
+  .xline:first-of-type{border-top:none}
+  .xline .f{flex:none;font-size:18px}
+  .xline .t{font-weight:700;flex:none;min-width:96px}
+  .xline .v{color:var(--mut);font-size:12px;line-height:1.7}
+  .xline .v b{color:var(--gold);font-weight:800} /* need qty */
+  .xcard.spare .xline .v b{color:var(--teal)}
+  .empty{color:var(--mut);font-size:13px;padding:14px 0;text-align:center}
+
+  /* Bottom nav */
+  nav{position:fixed;bottom:0;left:0;right:0;background:rgba(12,16,28,.92);backdrop-filter:blur(14px);border-top:1px solid var(--line);display:flex;z-index:50}
+  nav .navin{max-width:560px;margin:0 auto;width:100%;display:flex}
+  nav button{flex:1;background:none;border:none;color:var(--mut);padding:11px 0 16px;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:4px;font-family:'Archivo';font-weight:700;font-size:11px}
+  nav button.on{color:var(--lime)}
+  nav .ic{font-size:21px;line-height:1}
+
+  /* Modal */
+  .modal{position:fixed;inset:0;background:rgba(5,8,16,.7);display:none;align-items:flex-end;z-index:100}
+  .modal.on{display:flex}
+  .sheet{background:var(--bg2);border:1px solid var(--line);border-radius:22px 22px 0 0;padding:22px;width:100%;max-width:560px;margin:0 auto;animation:up .3s ease}
+  @keyframes up{from{transform:translateY(100%)}to{transform:none}}
+  .sheet h3{font-size:23px;margin:0 0 16px}
+  .fld{margin-bottom:16px}
+  .fld label{display:block;font-size:12px;color:var(--mut);text-transform:uppercase;letter-spacing:1px;font-weight:700;margin-bottom:8px}
+  .stepper{display:flex;align-items:center;gap:14px}
+  .stepper button{width:46px;height:46px;border-radius:12px;border:1px solid var(--line);background:var(--surf);color:var(--txt);font-size:24px;font-weight:700;cursor:pointer}
+  .stepper b{font-family:'Bebas Neue';font-size:38px;color:var(--lime);min-width:40px;text-align:center}
+  .sheet .save{width:100%;background:var(--lime);color:#0a0e1a;border:none;padding:15px;border-radius:13px;font-weight:800;font-size:15px;cursor:pointer;margin-top:4px}
+  .sheet .danger{width:100%;background:none;color:var(--miss);border:1px solid var(--line);padding:13px;border-radius:13px;font-weight:700;font-size:13px;cursor:pointer;margin-top:10px}
+  .toast{position:fixed;bottom:96px;left:50%;transform:translateX(-50%) translateY(20px);background:var(--lime);color:#0a0e1a;padding:11px 20px;border-radius:30px;font-weight:800;font-size:13px;opacity:0;transition:.3s;z-index:200;pointer-events:none}
+  .toast.on{opacity:1;transform:translateX(-50%) translateY(0)}
+  .saved{font-size:11px;font-weight:800;color:var(--teal);opacity:0;transition:opacity .3s;background:rgba(61,220,132,.13);padding:6px 11px;border-radius:20px;white-space:nowrap}
+  .saved.on{opacity:1}
+  .saved.warn{color:#ff5277;background:rgba(255,82,119,.16)}
+  .sheet textarea{width:100%;min-height:60px;background:var(--bg2);border:1px solid var(--line);border-radius:11px;color:var(--txt);padding:10px;font-family:monospace;font-size:11px;resize:vertical;margin:8px 0}
+  .tip{font-size:11px;color:var(--mut);line-height:1.5;margin:4px 0 0}
+  .hdr-right{display:flex;align-items:center;gap:8px}
+  /* Report */
+  .report{position:fixed;inset:0;background:rgba(4,7,14,.85);display:none;z-index:150;overflow-y:auto}
+  .report.on{display:block}
+  .rep-sheet{max-width:560px;margin:0 auto;min-height:100%;background:#fbfbf7;color:#13161f}
+  .rep-actions{position:sticky;top:0;display:flex;gap:6px;padding:10px;background:#0c1019;z-index:2}
+  .rep-actions button{flex:1;background:var(--surf);border:1px solid var(--line);color:var(--txt);padding:11px 4px;border-radius:11px;font-weight:800;font-size:12px;cursor:pointer;font-family:'Archivo'}
+  .rep-actions button.pr{background:var(--lime);color:#0a0e1a;border-color:var(--lime)}
+  .rep-body{padding:24px 22px 70px}
+  .rep-body h1{font-family:'Bebas Neue';font-weight:400;font-size:36px;line-height:.9;margin:0 0 8px;color:#13161f}
+  .rmeta{color:#6b7280;font-size:13px;line-height:1.5;font-weight:600}
+  .rtot{margin:16px 0 4px;font-size:15px;color:#13161f;font-weight:700}
+  .rtot b{font-family:'Bebas Neue';font-weight:400;font-size:30px;color:#e5114a;vertical-align:-2px;margin-right:5px}
+  .rnote{font-size:12px;color:#6b7280;background:#f0f0ea;border-radius:10px;padding:10px 12px;margin:10px 0 4px;line-height:1.5}
+  .rnote b{color:#e5114a}
+  .rdone{font-size:18px;font-weight:800;color:#0a7d33;padding:34px 0;text-align:center}
+  .rep-grp{margin-top:20px;break-inside:avoid}
+  .rep-grp .gh{font-family:'Bebas Neue';font-weight:400;font-size:21px;color:#e5114a;letter-spacing:.5px;border-bottom:2px solid #e8e8e0;padding-bottom:5px;margin-bottom:6px}
+  .rep-team{display:flex;gap:10px;padding:8px 2px;border-bottom:1px solid #f0f0ea;align-items:baseline}
+  .rep-team .rf{font-size:19px;flex:none}
+  .rep-team .rn{font-weight:800;min-width:118px;flex:none;font-size:14px}
+  .rep-team .rnums{color:#222;font-weight:600;font-size:14px;line-height:1.7}
+  .rep-team .rnums .q{color:#e5114a;font-weight:900}
+  @media print{
+    body{padding:0;background:#fff}
+    body>*{display:none !important}
+    .report{position:static;display:block !important;background:#fff;overflow:visible}
+    .rep-actions{display:none !important}
+    .rep-sheet{max-width:none;min-height:0;background:#fff}
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div class="logo">
+      <div class="ball"></div>
+      <div><h1>WORLD CUP <span>'26</span></h1><small>Sticker Tracker</small></div>
+    </div>
+    <div class="hdr-right">
+      <span id="saved" class="saved">✓ Saved</span>
+      <button class="gear" onclick="openSettings()">⚙</button>
+    </div>
+  </header>
+
+  <!-- DASHBOARD -->
+  <section id="v-dash" class="view active">
+    <div class="hero">
+      <div class="ring-row">
+        <div class="ring" id="ring"><i><b id="ringPct">0%</b><s>Complete</s></i></div>
+        <div class="hero-meta">
+          <h2 id="albumLine">6 Albums</h2>
+          <p><b id="filledN">0</b> of <b id="totalN">5,760</b> slots filled<br><b id="distinctN">0</b>/960 designs collected</p>
+        </div>
+      </div>
+    </div>
+    <div class="stats">
+      <div class="stat need"><div class="n" id="sNeed">0</div><div class="l">Still Needed</div></div>
+      <div class="stat spare"><div class="n" id="sSpare">0</div><div class="l">Spares to Trade</div></div>
+      <div class="stat have"><div class="n" id="sFull">0</div><div class="l">Designs Maxed</div></div>
+      <div class="stat miss"><div class="n" id="sMiss">0</div><div class="l">Designs Missing</div></div>
+    </div>
+    <div class="sect-title">Progress by Group</div>
+    <div id="groupList"></div>
+  </section>
+
+  <!-- REGISTER -->
+  <section id="v-reg" class="view">
+    <div class="chips" id="chips"></div>
+    <div id="teamList"></div>
+    <div class="hint">Tap a sticker to add one · press &amp; hold to remove one</div>
+    <div class="legend"><span style="color:hsl(0,82%,62%)">◀ fewer</span><i class="grad"></i><span style="color:hsl(240,82%,70%)">more ▶</span></div>
+    <div class="legtxt">Green = your goal of <b id="legGoal">6</b> · red = running low · blue = spares</div>
+  </section>
+
+  <!-- EXCHANGE -->
+  <section id="v-xch" class="view">
+    <button class="xbtn primary" style="width:100%;margin:6px 0 10px" onclick="openReport()">📄 Create missing-stickers report</button>
+    <div class="xbtns">
+      <button class="xbtn" onclick="copyList('all')">📋 Copy all</button>
+      <button class="xbtn" onclick="copyList('need')">Copy needs</button>
+      <button class="xbtn" onclick="copyList('spare')">Copy spares</button>
+    </div>
+    <div class="xcard" id="needCard">
+      <h3>🔴 I Need</h3>
+      <div class="sub" id="needSub"></div>
+      <div id="needBody"></div>
+    </div>
+    <div class="xcard spare" id="spareCard">
+      <h3>🟢 Spares for Trade</h3>
+      <div class="sub" id="spareSub"></div>
+      <div id="spareBody"></div>
+    </div>
+  </section>
+</div>
+
+<nav><div class="navin">
+  <button class="on" data-v="dash" onclick="go('dash')"><span class="ic">📊</span>Dashboard</button>
+  <button data-v="reg" onclick="go('reg')"><span class="ic">➕</span>Register</button>
+  <button data-v="xch" onclick="go('xch')"><span class="ic">🔄</span>Exchange</button>
+</div></nav>
+
+<!-- Settings modal -->
+<div class="modal" id="settings">
+  <div class="sheet">
+    <h3>Settings</h3>
+    <div class="fld">
+      <label>How many albums are you filling?</label>
+      <div class="stepper">
+        <button onclick="bumpTarget(-1)">−</button>
+        <b id="tgtVal">6</b>
+        <button onclick="bumpTarget(1)">+</button>
+      </div>
+    </div>
+    <div class="fld">
+      <label>Backup &amp; Restore</label>
+      <button class="save" style="background:var(--teal)" onclick="copyCode()">💾 Copy my save code</button>
+      <textarea id="codeBox" placeholder="Paste a save code here, then tap Restore…"></textarea>
+      <button class="danger" style="color:var(--lime);border-color:rgba(216,255,62,.4)" onclick="restoreFromBox()">♻ Restore from code</button>
+      <p class="tip">Tap <b>Copy my save code</b>, then paste it into your Notes or WhatsApp. That code is your backup — paste it back here anytime to restore everything.</p>
+    </div>
+    <button class="save" onclick="closeSettings()">Done</button>
+    <button class="danger" onclick="resetAll()">Reset everything to zero</button>
+  </div>
+</div>
+
+<div class="report" id="report">
+  <div class="rep-sheet">
+    <div class="rep-actions">
+      <button onclick="closeReport()">✕ Close</button>
+      <button onclick="shareReport()">Share</button>
+      <button onclick="copyReport()">Copy</button>
+      <button class="pr" onclick="printReport()">Save PDF</button>
+    </div>
+    <div class="rep-body" id="repBody"></div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+const SPT = 20; // stickers per team
+const KEY = 'wc2026-stickers';
+const GROUPS = [
+  {id:'A',teams:[['MEX','Mexico','🇲🇽'],['RSA','South Africa','🇿🇦'],['KOR','Korea Rep.','🇰🇷'],['CZE','Czechia','🇨🇿']]},
+  {id:'B',teams:[['CAN','Canada','🇨🇦'],['BIH','Bosnia & Herz.','🇧🇦'],['QAT','Qatar','🇶🇦'],['SUI','Switzerland','🇨🇭']]},
+  {id:'C',teams:[['BRA','Brazil','🇧🇷'],['MAR','Morocco','🇲🇦'],['HAI','Haiti','🇭🇹'],['SCO','Scotland','🏴󠁧󠁢󠁳󠁣󠁴󠁿']]},
+  {id:'D',teams:[['USA','United States','🇺🇸'],['PAR','Paraguay','🇵🇾'],['AUS','Australia','🇦🇺'],['TUR','Türkiye','🇹🇷']]},
+  {id:'E',teams:[['GER','Germany','🇩🇪'],['CUW','Curaçao','🇨🇼'],['CIV','Ivory Coast','🇨🇮'],['ECU','Ecuador','🇪🇨']]},
+  {id:'F',teams:[['NED','Netherlands','🇳🇱'],['JPN','Japan','🇯🇵'],['SWE','Sweden','🇸🇪'],['TUN','Tunisia','🇹🇳']]},
+  {id:'G',teams:[['BEL','Belgium','🇧🇪'],['EGY','Egypt','🇪🇬'],['IRN','Iran','🇮🇷'],['NZL','New Zealand','🇳🇿']]},
+  {id:'H',teams:[['ESP','Spain','🇪🇸'],['CPV','Cape Verde','🇨🇻'],['KSA','Saudi Arabia','🇸🇦'],['URU','Uruguay','🇺🇾']]},
+  {id:'I',teams:[['FRA','France','🇫🇷'],['SEN','Senegal','🇸🇳'],['IRQ','Iraq','🇮🇶'],['NOR','Norway','🇳🇴']]},
+  {id:'J',teams:[['ARG','Argentina','🇦🇷'],['ALG','Algeria','🇩🇿'],['AUT','Austria','🇦🇹'],['JOR','Jordan','🇯🇴']]},
+  {id:'K',teams:[['POR','Portugal','🇵🇹'],['COD','DR Congo','🇨🇩'],['UZB','Uzbekistan','🇺🇿'],['COL','Colombia','🇨🇴']]},
+  {id:'L',teams:[['ENG','England','🏴󠁧󠁢󠁥󠁮󠁧󠁿'],['CRO','Croatia','🇭🇷'],['GHA','Ghana','🇬🇭'],['PAN','Panama','🇵🇦']]},
+];
+const ALLTEAMS = GROUPS.flatMap(g=>g.teams.map(t=>({code:t[0],name:t[1],flag:t[2],grp:g.id})));
+const TOTAL_DESIGNS = ALLTEAMS.length*SPT; // 960
+
+let state = {target:6, counts:{}};
+let curGroup = 'A';
+
+/* ---------- storage (layered + manual backup) ---------- */
+function lsGet(){try{return localStorage.getItem(KEY);}catch(e){return null;}}
+function lsSet(v){try{localStorage.setItem(KEY,v);return true;}catch(e){return false;}}
+let saveTimer;
+function save(){clearTimeout(saveTimer);saveTimer=setTimeout(doSave,300);}
+async function doSave(){
+  const v=JSON.stringify(state);let ok=lsSet(v);
+  if(window.storage&&window.storage.set){try{await window.storage.set(KEY,v,false);ok=true;}catch(e){}}
+  flashSaved(ok);
+}
+function flashSaved(ok){const s=$('saved');if(!s)return;
+  s.textContent=ok?'✓ Saved':'⚠ Back up code!';s.classList.toggle('warn',!ok);s.classList.add('on');
+  clearTimeout(s._t);s._t=setTimeout(()=>s.classList.remove('on'),ok?1100:3200);}
+function seedAll(v){state.counts={};ALLTEAMS.forEach(t=>{for(let n=1;n<=SPT;n++)state.counts[t.code+'-'+n]=v;});}
+async function load(){
+  let v=null;
+  if(window.storage&&window.storage.get){try{const r=await window.storage.get(KEY,false);if(r&&r.value)v=r.value;}catch(e){}}
+  if(!v)v=lsGet();
+  if(v){try{state=Object.assign({target:6,counts:{},seeded:true},JSON.parse(v));return;}catch(e){}}
+  state={target:6,counts:{},seeded:true};seedAll(6);doSave();
+}
+/* compact save code: WC26.<target>.<960 base36 chars> */
+function makeCode(){let s='';ALLTEAMS.forEach(t=>{for(let n=1;n<=SPT;n++){let c=get(t.code,n);if(c>35)c=35;s+=c.toString(36);}});return 'WC26.'+state.target+'.'+s;}
+function applyCode(code){
+  const p=(code||'').trim().split('.');
+  if(p[0]!=='WC26'||p.length<3)throw 0;
+  const tgt=parseInt(p[1],10),s=p[2];
+  if(s.length!==ALLTEAMS.length*SPT)throw 0;
+  state.target=(tgt>=1&&tgt<=12)?tgt:6;state.counts={};let i=0;
+  ALLTEAMS.forEach(t=>{for(let n=1;n<=SPT;n++){const c=parseInt(s[i++],36)||0;if(c>0)state.counts[t.code+'-'+n]=c;}});
+  doSave();
+}
+function copyCode(){const code=makeCode();const box=$('codeBox');if(box)box.value=code;copyText(code,'Code copied — and shown in the box below');}
+function restoreFromBox(){const c=$('codeBox')?$('codeBox').value:'';try{applyCode(c);$('settings').classList.remove('on');toast('Restored from code!');go('dash');}catch(e){toast('That code is not valid');}}
+function downloadBackup(){try{const blob=new Blob([JSON.stringify(state)],{type:'application/json'});const url=URL.createObjectURL(blob);const a=document.createElement('a');a.href=url;a.download='wc2026-backup.json';document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1000);}catch(e){toast('Use Copy save code instead');}}
+
+/* ---------- helpers ---------- */
+const $=id=>document.getElementById(id);
+const get=(code,n)=>state.counts[code+'-'+n]||0;
+function setCount(code,n,v){const k=code+'-'+n;v=Math.max(0,v);if(v===0)delete state.counts[k];else state.counts[k]=v;save();}
+function teamStats(code){let distinct=0,full=0;for(let n=1;n<=SPT;n++){const c=get(code,n);if(c>0)distinct++;if(c>=state.target)full++;}return{distinct,full};}
+function toast(m){const t=$('toast');t.textContent=m;t.classList.add('on');setTimeout(()=>t.classList.remove('on'),1600);}
+
+/* ---------- navigation ---------- */
+function go(v){
+  document.querySelectorAll('.view').forEach(x=>x.classList.remove('active'));
+  $('v-'+v).classList.add('active');
+  document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('on',b.dataset.v===v));
+  if(v==='dash')renderDash();
+  if(v==='reg')renderTeams();
+  if(v==='xch')renderExchange();
+  window.scrollTo(0,0);
+}
+
+/* ---------- dashboard ---------- */
+function renderDash(){
+  const T=state.target;let filled=0,distinct=0,full=0,spare=0,missDesigns=0,need=0;
+  ALLTEAMS.forEach(t=>{for(let n=1;n<=SPT;n++){const c=get(t.code,n);
+    filled+=Math.min(c,T); if(c>0)distinct++; else missDesigns++;
+    if(c>=T)full++; if(c>T)spare+=c-T; if(c<T)need+=T-c;}});
+  const totalSlots=TOTAL_DESIGNS*T;
+  const pct=totalSlots? Math.round(filled/totalSlots*100):0;
+  $('albumLine').textContent=T+(T===1?' Album':' Albums');
+  $('totalN').textContent=totalSlots.toLocaleString();
+  $('filledN').textContent=filled.toLocaleString();
+  $('distinctN').textContent=distinct;
+  $('sNeed').textContent=need.toLocaleString();
+  $('sSpare').textContent=spare.toLocaleString();
+  $('sFull').textContent=full;
+  $('sMiss').textContent=missDesigns;
+  const ring=$('ring');ring.style.setProperty('--p',pct);$('ringPct').textContent=pct+'%';
+  // groups
+  const gl=$('groupList');gl.innerHTML='';
+  GROUPS.forEach(g=>{
+    let gf=0;const slots=g.teams.length*SPT*T;
+    g.teams.forEach(t=>{for(let n=1;n<=SPT;n++)gf+=Math.min(get(t[0],n),T);});
+    const gp=slots?Math.round(gf/slots*100):0;
+    const flags=g.teams.map(t=>t[2]).join(' ');
+    const el=document.createElement('div');el.className='grow';
+    el.innerHTML=`<div class="top"><span class="gtag">Group ${g.id}</span><span class="flags">${flags}</span><span class="pct">${gp}%</span></div><div class="bar"><i></i></div>`;
+    el.onclick=()=>{curGroup=g.id;go('reg');};
+    gl.appendChild(el);
+    requestAnimationFrame(()=>{el.querySelector('.bar i').style.width=gp+'%';});
+  });
+}
+
+/* ---------- register ---------- */
+function renderChips(){
+  const c=$('chips');c.innerHTML='';
+  GROUPS.forEach(g=>{const b=document.createElement('button');b.className='chip'+(g.id===curGroup?' on':'');
+    b.textContent='Grp '+g.id;b.onclick=()=>{curGroup=g.id;renderChips();renderTeams();};c.appendChild(b);});
+}
+function renderTeams(){
+  renderChips();
+  const lg=$('legGoal');if(lg)lg.textContent=state.target;
+  const list=$('teamList');list.innerHTML='';
+  const g=GROUPS.find(x=>x.id===curGroup);
+  g.teams.forEach(t=>{
+    const[code,name,flag]=t;const st=teamStats(code);
+    const team=document.createElement('div');team.className='team';
+    const done=st.distinct===SPT;
+    team.innerHTML=`<div class="head"><span class="fl">${flag}</span>
+      <span class="nm">${name}<small>Group ${curGroup} · ${code}</small></span>
+      <span class="mini ${done?'done':''}">${st.distinct}/${SPT}</span>
+      <span class="chev">▼</span></div><div class="gridwrap"><div class="wm">${flag}</div><div class="grid"></div></div>`;
+    const grid=team.querySelector('.grid');
+    for(let n=1;n<=SPT;n++)grid.appendChild(makeCell(code,n));
+    team.querySelector('.head').onclick=()=>team.classList.toggle('open');
+    list.appendChild(team);
+  });
+}
+function makeCell(code,n){
+  const c=get(code,n);const cell=document.createElement('div');
+  cell.dataset.code=code;cell.dataset.n=n;
+  cell.innerHTML=`<span class="snum">#${n}</span><span class="qty">0</span>`;
+  paintCell(cell,c);
+  attachPress(cell);
+  return cell;
+}
+function attachPress(cell){
+  let timer=null,longFired=false,sx=0,sy=0,moved=false;
+  cell.addEventListener('pointerdown',e=>{
+    longFired=false;moved=false;sx=e.clientX;sy=e.clientY;
+    cell.classList.add('pressing');
+    timer=setTimeout(()=>{
+      if(moved)return;longFired=true;cell.classList.remove('pressing');
+      change(cell,-1);if(navigator.vibrate)navigator.vibrate(35);
+    },430);
+  });
+  cell.addEventListener('pointermove',e=>{
+    if(Math.abs(e.clientX-sx)>10||Math.abs(e.clientY-sy)>10){
+      moved=true;cell.classList.remove('pressing');
+      if(timer){clearTimeout(timer);timer=null;}
+    }
+  });
+  const finish=()=>{
+    cell.classList.remove('pressing');
+    if(timer){clearTimeout(timer);timer=null;}
+    if(!longFired&&!moved){change(cell,1);if(navigator.vibrate)navigator.vibrate(8);}
+  };
+  cell.addEventListener('pointerup',finish);
+  cell.addEventListener('pointercancel',()=>{cell.classList.remove('pressing');if(timer){clearTimeout(timer);timer=null;}moved=true;});
+  cell.addEventListener('contextmenu',e=>e.preventDefault());
+}
+function hueFor(c){const T=state.target;if(c<=0)return 0;if(c<=T)return (c/T)*120;return Math.min(245,120+(c-T)*30);}
+function paintCell(cell,c){
+  const h=hueFor(c),empty=c<=0;
+  cell.className='cell'+(c>0?' has':'');
+  cell.style.borderStyle='solid';
+  cell.style.borderColor=`hsl(${h},72%,${empty?42:56}%)`;
+  cell.style.background=`hsla(${h},80%,50%,${empty?0.08:0.17})`;
+  const q=cell.querySelector('.qty');
+  if(q){q.textContent=c;q.style.color=`hsl(${h},92%,${empty?56:66}%)`;}
+}
+function change(cell,d){
+  const code=cell.dataset.code,n=+cell.dataset.n;
+  let c=get(code,n)+d;c=Math.max(0,c);setCount(code,n,c);
+  paintCell(cell,c);
+  // update team mini header
+  const team=cell.closest('.team');const st=teamStats(code);
+  const mini=team.querySelector('.mini');mini.textContent=st.distinct+'/'+SPT;
+  mini.classList.toggle('done',st.distinct===SPT);
+}
+
+/* ---------- exchange ---------- */
+function buildLists(){
+  const T=state.target;const need=[],spare=[];
+  ALLTEAMS.forEach(t=>{
+    const needNums=[],spareNums=[];
+    for(let n=1;n<=SPT;n++){const c=get(t.code,n);
+      if(c<T)needNums.push([n,T-c]); if(c>T)spareNums.push([n,c-T]);}
+    if(needNums.length)need.push({t,nums:needNums});
+    if(spareNums.length)spare.push({t,nums:spareNums});
+  });
+  return{need,spare};
+}
+function renderExchange(){
+  const{need,spare}=buildLists();
+  const nTot=need.reduce((s,x)=>s+x.nums.reduce((a,b)=>a+b[1],0),0);
+  const sTot=spare.reduce((s,x)=>s+x.nums.reduce((a,b)=>a+b[1],0),0);
+  $('needSub').textContent=nTot?`${nTot} stickers needed across ${need.length} teams`:'';
+  $('spareSub').textContent=sTot?`${sTot} duplicate stickers across ${spare.length} teams`:'';
+  $('needBody').innerHTML=need.length?need.map(x=>line(x,false)).join(''):'<div class="empty">Nothing missing — nicely done!</div>';
+  $('spareBody').innerHTML=spare.length?spare.map(x=>line(x,true)).join(''):'<div class="empty">No duplicates yet.</div>';
+}
+function line(x,spareMode){
+  const nums=x.nums.map(([n,q])=>`#${n}<b>×${q}</b>`).join(', ');
+  return `<div class="xline"><span class="f">${x.t.flag}</span><span class="t">${x.t.name}</span><span class="v">${nums}</span></div>`;
+}
+function copyList(which){
+  const{need,spare}=buildLists();const T=state.target;
+  let txt='⚽ WORLD CUP 2026 STICKERS\nFilling '+T+' album'+(T>1?'s':'')+'\n';
+  const fmt=arr=>arr.map(x=>`${x.t.flag} ${x.t.name}: `+x.nums.map(([n,q])=>`#${n}×${q}`).join(', ')).join('\n');
+  if(which!=='spare'){txt+='\n🔴 I NEED:\n'+(need.length?fmt(need):'— nothing —')+'\n';}
+  if(which!=='need'){txt+='\n🟢 SPARES TO TRADE:\n'+(spare.length?fmt(spare):'— none —')+'\n';}
+  const done=()=>toast('Copied to clipboard');
+  if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(txt).then(done).catch(()=>fallbackCopy(txt,done));}
+  else fallbackCopy(txt,done);
+}
+function copyText(txt,msg){const done=()=>toast(msg||'Copied to clipboard');
+  if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(txt).then(done).catch(()=>fallbackCopy(txt,done));
+  else fallbackCopy(txt,done);}
+function fallbackCopy(txt,cb){const ta=document.createElement('textarea');ta.value=txt;ta.style.position='fixed';ta.style.opacity=0;document.body.appendChild(ta);ta.select();try{document.execCommand('copy');cb();}catch(e){toast('Copy failed');}document.body.removeChild(ta);}
+
+/* ---------- missing-stickers report ---------- */
+function needByGroup(){const{need}=buildLists();return GROUPS.map(g=>({g,teams:need.filter(x=>x.t.grp===g.id)})).filter(x=>x.teams.length);}
+function reportText(){
+  const T=state.target,groups=needByGroup();
+  const tot=groups.reduce((s,gr)=>s+gr.teams.reduce((a,x)=>a+x.nums.reduce((p,q)=>p+q[1],0),0),0);
+  if(!tot)return '⚽ WORLD CUP 2026 STICKERS\nAll '+T+' album'+(T>1?'s':'')+' complete! 🎉';
+  let t='⚽ WORLD CUP 2026 — STICKERS I STILL NEED\nTo complete '+T+' album'+(T>1?'s':'')+' · '+new Date().toLocaleDateString()+'\nTotal needed: '+tot+'\n(×n = copies needed)\n';
+  groups.forEach(gr=>{t+='\n— GROUP '+gr.g.id+' —\n';
+    gr.teams.forEach(x=>{t+=x.t.flag+' '+x.t.name+': '+x.nums.map(([n,q])=>q>1?('#'+n+'×'+q):('#'+n)).join(', ')+'\n';});});
+  return t;
+}
+function openReport(){
+  const T=state.target,groups=needByGroup();
+  const tot=groups.reduce((s,gr)=>s+gr.teams.reduce((a,x)=>a+x.nums.reduce((p,q)=>p+q[1],0),0),0);
+  let h=`<h1>Stickers I Still Need</h1><div class="rmeta">World Cup 2026 &middot; to complete ${T} album${T>1?'s':''}<br>${new Date().toLocaleDateString(undefined,{year:'numeric',month:'long',day:'numeric'})}</div>`;
+  if(!tot){h+=`<div class="rdone">🎉 All ${T} albums are complete!</div>`;}
+  else{
+    h+=`<div class="rtot"><b>${tot}</b>stickers needed</div>`;
+    h+=`<div class="rnote">Each line lists the team and the sticker numbers still missing. <b>(×n)</b> means that many copies are needed.</div>`;
+    groups.forEach(gr=>{
+      h+=`<div class="rep-grp"><div class="gh">Group ${gr.g.id}</div>`;
+      gr.teams.forEach(x=>{
+        const nums=x.nums.map(([n,q])=>`#${n}${q>1?`<span class="q">×${q}</span>`:''}`).join(', ');
+        h+=`<div class="rep-team"><span class="rf">${x.t.flag}</span><span class="rn">${x.t.name}</span><span class="rnums">${nums}</span></div>`;
+      });
+      h+=`</div>`;
+    });
+  }
+  $('repBody').innerHTML=h;$('report').classList.add('on');
+}
+function closeReport(){$('report').classList.remove('on');}
+function copyReport(){copyText(reportText(),'Report copied');}
+function shareReport(){const txt=reportText();
+  if(navigator.share){navigator.share({title:'World Cup 2026 — Stickers I Need',text:txt}).catch(()=>{});}
+  else copyText(txt,'Report copied — paste to share');}
+function printReport(){window.print();}
+
+/* ---------- settings ---------- */
+function openSettings(){$('tgtVal').textContent=state.target;$('settings').classList.add('on');}
+function closeSettings(){$('settings').classList.remove('on');save();go('dash');}
+function bumpTarget(d){state.target=Math.min(12,Math.max(1,state.target+d));$('tgtVal').textContent=state.target;save();}
+function resetAll(){if(confirm('Erase all sticker counts? This cannot be undone.')){state.counts={};save();$('settings').classList.remove('on');toast('All counts reset');go('dash');}}
+$('settings').addEventListener('click',e=>{if(e.target.id==='settings')closeSettings();});
+
+/* ---------- init ---------- */
+(async()=>{await load();renderDash();})();
+</script>
+</body>
+</html>
