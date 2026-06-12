@@ -3,10 +3,11 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-<title>World Cup 2026 — Sticker Tracker</title>
+<title>Album Tracker by Trubio</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Archivo:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
 <style>
   :root{
     --bg:#0a0e1a; --bg2:#0f1424; --surf:#161d33; --surf2:#1d2745;
@@ -45,11 +46,17 @@
   .ring{--p:0;width:108px;height:108px;border-radius:50%;flex:none;display:grid;place-items:center;
     background:conic-gradient(var(--lime) calc(var(--p)*1%),#222a45 0);transition:background .8s ease}
   .ring i{width:84px;height:84px;border-radius:50%;background:var(--surf);display:grid;place-items:center;flex-direction:column;text-align:center}
-  .ring b{font-family:'Bebas Neue';font-size:34px;line-height:.8;color:var(--lime)}
+  .ring b{font-family:'Bebas Neue';font-size:44px;line-height:.8;color:var(--lime)}
   .ring s{font-family:'Archivo';text-decoration:none;font-size:9px;letter-spacing:1.5px;color:var(--mut);text-transform:uppercase;margin-top:3px}
   .hero-meta h2{font-size:22px;margin:0 0 4px}
   .hero-meta p{margin:0;color:var(--mut);font-size:13px;line-height:1.5}
   .hero-meta b{color:var(--txt)}
+  .albumedit{display:flex;align-items:center;gap:11px;margin-bottom:9px}
+  .albumedit button{width:36px;height:36px;border-radius:10px;border:1px solid var(--line);background:var(--surf2);color:var(--txt);font-size:21px;font-weight:700;cursor:pointer;flex:none;line-height:1}
+  .albumedit button:active{background:var(--lime);color:#0a0e1a}
+  .albumedit .ae-val{display:flex;flex-direction:column;align-items:center;line-height:1}
+  .albumedit .ae-val b{font-family:'Bebas Neue';font-size:36px;color:var(--lime);line-height:.8}
+  .albumedit .ae-val span{font-size:9px;letter-spacing:1.5px;text-transform:uppercase;color:var(--mut);font-weight:700;margin-top:3px}
 
   /* Stat cards */
   .stats{display:grid;grid-template-columns:repeat(2,1fr);gap:10px;margin-bottom:18px}
@@ -58,9 +65,27 @@
   .stat .l{font-size:11px;color:var(--mut);text-transform:uppercase;letter-spacing:1px;font-weight:700;margin-top:4px}
   .stat.miss .n{color:var(--miss)} .stat.spare .n{color:var(--teal)}
   .stat.have .n{color:var(--gold)} .stat.need .n{color:var(--lime)}
+  .stat.coll .n{color:#7cc6ff}
+  /* Album completion rows */
+  .arow{background:var(--surf);border:1px solid var(--line);border-radius:14px;padding:11px 14px;margin-bottom:9px}
+  .arow .top{display:flex;justify-content:space-between;align-items:center;margin-bottom:9px}
+  .arow .an{font-family:'Bebas Neue';font-size:20px;color:var(--txt)}
+  .arow .apct{font-size:12px;color:var(--mut);font-weight:700}
+  .arow.full{border-color:var(--gold)}
+  .arow .fulltag{font-family:'Bebas Neue';font-size:17px;color:var(--gold);letter-spacing:1px}
+  .arow.full .bar i{background:linear-gradient(90deg,var(--gold),var(--lime))}
+  /* Observer eye */
+  .gear.eye{font-size:17px}
+  .gear.eye:not(.editing){color:var(--lime);border-color:rgba(216,255,62,.45)}
+  .gear.eye.editing{background:var(--miss);color:#fff;border-color:var(--miss)}
+  .gear.lang{font-family:'Bebas Neue';font-size:17px;letter-spacing:1px;color:var(--mut)}
 
   .sect-title{font-size:20px;margin:18px 0 10px;display:flex;align-items:center;gap:8px}
   .sect-title::before{content:"";width:5px;height:18px;background:var(--lime);border-radius:3px}
+  .sect-title.collapser{cursor:pointer}
+  .sect-title .cv{margin-left:auto;font-size:14px;color:var(--mut);transition:transform .2s}
+  .sect-title.collapsed .cv{transform:rotate(-90deg)}
+  #albumList.collapsed{display:none}
 
   /* Group progress rows */
   .grow{background:var(--surf);border:1px solid var(--line);border-radius:14px;padding:12px 14px;margin-bottom:9px;cursor:pointer;transition:.2s}
@@ -72,11 +97,28 @@
   .bar{height:8px;background:#222a45;border-radius:6px;overflow:hidden}
   .bar i{display:block;height:100%;background:linear-gradient(90deg,var(--teal),var(--lime));border-radius:6px;width:0;transition:width .8s ease}
 
-  /* Register: chips */
-  .chips{display:flex;gap:8px;overflow-x:auto;padding:10px 0 14px;scrollbar-width:none}
-  .chips::-webkit-scrollbar{display:none}
-  .chip{flex:none;background:var(--surf);border:1px solid var(--line);color:var(--mut);padding:9px 15px;border-radius:30px;font-weight:700;font-size:13px;cursor:pointer;font-family:'Bebas Neue';letter-spacing:1px;font-size:16px}
-  .chip.on{background:var(--lime);color:#0a0e1a;border-color:var(--lime)}
+  /* Register: search */
+  .search{position:relative;margin:6px 0 4px}
+  .search input{width:100%;background:var(--surf);border:1px solid var(--line);border-radius:30px;color:var(--txt);padding:12px 18px;font-size:14px;font-family:'Archivo';font-weight:600}
+  .search input::placeholder{color:var(--mut)}
+  .search input:focus{outline:none;border-color:var(--lime)}
+  .search .results{position:absolute;left:0;right:0;top:calc(100% + 6px);background:var(--surf2);border:1px solid var(--line);border-radius:14px;overflow:hidden;z-index:30;display:none;box-shadow:var(--shadow)}
+  .search .results.on{display:block}
+  .search .sr{padding:12px 15px;display:flex;align-items:center;gap:9px;cursor:pointer;font-weight:700;font-size:14px;border-bottom:1px solid var(--line)}
+  .search .sr:last-child{border-bottom:none}
+  .search .sr:active{background:var(--surf)}
+  .search .sr small{margin-left:auto;color:var(--mut);font-weight:700;font-size:11px}
+  /* Register: group wheel */
+  .wheelwrap{position:relative;padding:8px 0 6px;perspective:680px}
+  .wheel{display:flex;height:150px;align-items:center;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none;padding:0 calc(50% - 56px);transform-style:preserve-3d}
+  .wheel::-webkit-scrollbar{display:none}
+  .wseg{flex:none;width:112px;height:100px;scroll-snap-align:center;display:flex;flex-direction:column;align-items:center;justify-content:center;cursor:pointer;will-change:transform,opacity}
+  .wseg .wg{font-family:'Bebas Neue';font-size:13px;color:var(--mut);letter-spacing:1.5px}
+  .wseg .wl{font-family:'Bebas Neue';font-size:50px;line-height:.78;color:var(--mut)}
+  .wseg .wf{font-size:11px;margin-top:3px;opacity:.7;letter-spacing:1px}
+  .wseg.sel .wl{color:var(--lime);text-shadow:0 0 20px rgba(216,255,62,.5)}
+  .wseg.sel .wg{color:var(--txt)}
+  .wheel-mark{position:absolute;top:8px;bottom:6px;left:50%;width:118px;transform:translateX(-50%);border:2px solid var(--lime);border-radius:16px;pointer-events:none;box-shadow:0 0 24px rgba(216,255,62,.22);z-index:3}
 
   /* Team accordion */
   .team{background:var(--surf);border:1px solid var(--line);border-radius:14px;margin-bottom:9px;overflow:hidden}
@@ -90,16 +132,17 @@
   .team.open .chev{transform:rotate(180deg)}
   .gridwrap{display:none;position:relative;padding:6px 12px 16px}
   .team.open .gridwrap{display:block}
-  .wm{position:absolute;inset:6px 12px 16px;display:flex;align-items:center;justify-content:center;font-size:160px;line-height:1;opacity:.1;filter:blur(.5px) saturate(1.3);pointer-events:none;z-index:0;overflow:hidden}
+  .wm{position:absolute;inset:6px 12px 16px;display:flex;align-items:center;justify-content:center;font-size:min(54vw,300px);line-height:1;opacity:.12;filter:blur(.4px) saturate(1.35);pointer-events:none;z-index:0;overflow:hidden}
   .grid{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;position:relative;z-index:1}
   .cell{position:relative;aspect-ratio:1;border-radius:11px;border:1.5px dashed var(--line);background:var(--bg2);display:grid;place-items:center;cursor:pointer;user-select:none;transition:transform .12s,border-color .12s,background .12s;touch-action:manipulation}
   .cell:active{transform:scale(.92)}
   .cell.pressing{transform:scale(.82) !important;box-shadow:0 0 0 2px var(--miss),0 0 18px rgba(255,82,119,.45)}
-  .cell .qty{font-family:'Bebas Neue';font-size:42px;line-height:.72;text-shadow:0 0 18px currentColor;transition:color .18s}
-  .cell .snum{position:absolute;top:6px;left:8px;font-size:13px;font-weight:800;color:var(--mut);letter-spacing:.3px}
+  .cell .snum{font-family:'Bebas Neue';font-size:50px;line-height:.7;text-shadow:0 0 16px currentColor;transition:color .18s;color:var(--mut)}
+  .cell .qbadge{position:absolute;top:5px;right:8px;font-family:'Bebas Neue';font-size:20px;line-height:1;color:var(--mut)}
+  .cell .delta{position:absolute;top:-8px;left:-8px;min-width:22px;height:22px;padding:0 5px;border-radius:11px;font-size:12px;font-weight:900;display:none;align-items:center;justify-content:center;line-height:1;border:2px solid var(--surf);z-index:2}
   .hint{font-size:12px;color:var(--mut);text-align:center;padding:2px 0 8px}
   .legend{display:flex;align-items:center;gap:9px;justify-content:center;padding:0 0 6px;font-size:10px;font-weight:800;text-transform:uppercase;letter-spacing:.6px}
-  .legend .grad{height:9px;width:130px;border-radius:6px;background:linear-gradient(90deg,hsl(0,75%,50%),hsl(40,75%,50%),hsl(80,72%,48%),hsl(120,68%,44%),hsl(180,75%,50%),hsl(240,75%,56%))}
+  .legend .grad{height:9px;width:140px;border-radius:6px;background:linear-gradient(90deg,hsl(0,80%,52%),hsl(45,80%,52%),hsl(90,72%,46%),hsl(120,68%,44%),hsl(200,85%,54%),hsl(285,85%,60%))}
   .legtxt{font-size:11px;color:var(--mut);text-align:center;padding-bottom:16px}
   .legtxt b{color:hsl(120,70%,55%)}
 
@@ -118,6 +161,26 @@
   .xline .v b{color:var(--gold);font-weight:800} /* need qty */
   .xcard.spare .xline .v b{color:var(--teal)}
   .empty{color:var(--mut);font-size:13px;padding:14px 0;text-align:center}
+
+  /* Fixtures */
+  .fixhead{display:flex;align-items:center;justify-content:space-between;margin:8px 0 6px}
+  .fixtitle{font-size:26px;margin:0}
+  .fixrefresh{background:var(--surf);border:1px solid var(--line);color:var(--txt);width:40px;height:40px;border-radius:11px;font-size:18px;cursor:pointer}
+  .fixrefresh:active{transform:rotate(180deg);transition:transform .3s}
+  .fixstatus{font-size:12px;color:var(--mut);margin-bottom:12px}
+  .fixgrp{background:var(--surf);border:1px solid var(--line);border-radius:14px;padding:11px 14px 5px;margin-bottom:10px}
+  .fg-h{display:flex;justify-content:space-between;align-items:center;margin-bottom:6px}
+  .fg-t{font-family:'Bebas Neue';font-size:20px;color:var(--lime)}
+  .fg-fl{font-size:14px;letter-spacing:1px}
+  .fixm{display:flex;align-items:center;gap:8px;padding:9px 0 3px;font-size:13px;font-weight:700}
+  .fixm .fm-a{flex:1;text-align:right}
+  .fixm .fm-b{flex:1;text-align:left}
+  .fixm .fm-s{flex:none;min-width:56px;text-align:center;font-family:'Bebas Neue';font-size:21px;color:var(--mut);background:var(--bg2);border-radius:8px;padding:3px 6px;line-height:1}
+  .fixm.live .fm-s{color:#0a0e1a;background:var(--miss);box-shadow:0 0 12px rgba(255,82,119,.5)}
+  .fixm.done .fm-s{color:var(--lime)}
+  .fm-sub{font-size:10px;color:var(--mut);text-align:center;padding-bottom:8px;border-bottom:1px solid var(--line);text-transform:uppercase;letter-spacing:.5px}
+  .fixgrp .fm-sub:last-child{border-bottom:none}
+  .fm-sub.livetag{color:var(--miss);font-weight:800}
 
   /* Bottom nav */
   nav{position:fixed;bottom:0;left:0;right:0;background:rgba(12,16,28,.92);backdrop-filter:blur(14px);border-top:1px solid var(--line);display:flex;z-index:50}
@@ -183,10 +246,12 @@
   <header>
     <div class="logo">
       <div class="ball"></div>
-      <div><h1>WORLD CUP <span>'26</span></h1><small>Sticker Tracker</small></div>
+      <div><h1>ALBUM <span>TRACKER</span></h1><small>by Trubio</small></div>
     </div>
     <div class="hdr-right">
       <span id="saved" class="saved">✓ Saved</span>
+      <button class="gear lang" id="langBtn" onclick="toggleLang()" title="Language">ES</button>
+      <button class="gear eye" id="eyeBtn" onclick="toggleObserver()" title="Lock">🔒</button>
       <button class="gear" onclick="openSettings()">⚙</button>
     </div>
   </header>
@@ -195,47 +260,70 @@
   <section id="v-dash" class="view active">
     <div class="hero">
       <div class="ring-row">
-        <div class="ring" id="ring"><i><b id="ringPct">0%</b><s>Complete</s></i></div>
+        <div class="ring" id="ring"><i><b id="ringPct">0%</b></i></div>
         <div class="hero-meta">
-          <h2 id="albumLine">6 Albums</h2>
-          <p><b id="filledN">0</b> of <b id="totalN">5,760</b> slots filled<br><b id="distinctN">0</b>/960 designs collected</p>
+          <div class="albumedit">
+            <button onclick="bumpTarget(-1)">−</button>
+            <div class="ae-val"><b id="albumLine">6</b><span data-i18n="albums">albums</span></div>
+            <button onclick="bumpTarget(1)">+</button>
+          </div>
+          <p id="heroLine"></p>
         </div>
       </div>
     </div>
     <div class="stats">
-      <div class="stat need"><div class="n" id="sNeed">0</div><div class="l">Still Needed</div></div>
-      <div class="stat spare"><div class="n" id="sSpare">0</div><div class="l">Spares to Trade</div></div>
-      <div class="stat have"><div class="n" id="sFull">0</div><div class="l">Designs Maxed</div></div>
-      <div class="stat miss"><div class="n" id="sMiss">0</div><div class="l">Designs Missing</div></div>
+      <div class="stat have"><div class="n" id="sAlbums">0/6</div><div class="l" data-i18n="stat_albums_full">Albums Full</div></div>
+      <div class="stat coll"><div class="n" id="sDistinct">0</div><div class="l" data-i18n="stat_collected">Designs Collected</div></div>
+      <div class="stat need"><div class="n" id="sNeed">0</div><div class="l" data-i18n="stat_needed">Still Needed</div></div>
+      <div class="stat spare"><div class="n" id="sSpare">0</div><div class="l" data-i18n="stat_spares">Spares to Trade</div></div>
     </div>
-    <div class="sect-title">Progress by Group</div>
+    <div class="sect-title collapser" id="albTitle" onclick="toggleAlbums()"><span data-i18n="sect_album">Album Completion</span><span class="cv" id="albCv">▾</span></div>
+    <div id="albumList"></div>
+    <div class="sect-title" data-i18n="sect_group">Progress by Group</div>
     <div id="groupList"></div>
   </section>
 
   <!-- REGISTER -->
   <section id="v-reg" class="view">
-    <div class="chips" id="chips"></div>
+    <div class="search">
+      <input id="teamSearch" type="text" data-i18n-ph="search_ph" placeholder="🔍 Search a team…" autocomplete="off">
+      <div class="results" id="searchResults"></div>
+    </div>
+    <div class="wheelwrap">
+      <div class="wheel" id="wheel"></div>
+      <div class="wheel-mark"></div>
+    </div>
     <div id="teamList"></div>
-    <div class="hint">Tap a sticker to add one · press &amp; hold to remove one</div>
-    <div class="legend"><span style="color:hsl(0,82%,62%)">◀ fewer</span><i class="grad"></i><span style="color:hsl(240,82%,70%)">more ▶</span></div>
-    <div class="legtxt">Green = your goal of <b id="legGoal">6</b> · red = running low · blue = spares</div>
+    <div class="hint" id="regHint">Tap a sticker to add one · press &amp; hold to remove one</div>
+    <div class="legend"><span data-i18n="legend_fewer" style="color:hsl(0,82%,62%)">◀ fewer</span><i class="grad"></i><span data-i18n="legend_more" style="color:hsl(285,82%,72%)">more ▶</span></div>
+    <div class="legtxt" id="legtxt">Green = goal of <b id="legGoal">6</b> · red = running low · purple = spares</div>
+  </section>
+
+  <!-- FIXTURES -->
+  <section id="v-fix" class="view">
+    <div class="fixhead">
+      <h2 class="fixtitle" data-i18n="fix_title">Fixtures</h2>
+      <button class="fixrefresh" onclick="loadScores(true)" title="Refresh scores">⟳</button>
+    </div>
+    <div class="fixstatus" id="fixStatus">Group stage · Jun 11 – Jun 27, 2026</div>
+    <div id="fixList"></div>
   </section>
 
   <!-- EXCHANGE -->
   <section id="v-xch" class="view">
-    <button class="xbtn primary" style="width:100%;margin:6px 0 10px" onclick="openReport()">📄 Create missing-stickers report</button>
+    <button class="xbtn primary" style="width:100%;margin:6px 0 10px" data-i18n="xch_report" onclick="openReport()">📄 Create missing-stickers report</button>
     <div class="xbtns">
-      <button class="xbtn" onclick="copyList('all')">📋 Copy all</button>
-      <button class="xbtn" onclick="copyList('need')">Copy needs</button>
-      <button class="xbtn" onclick="copyList('spare')">Copy spares</button>
+      <button class="xbtn" data-i18n="xch_copy_all" onclick="copyList('all')">📋 Copy all</button>
+      <button class="xbtn" data-i18n="xch_copy_need" onclick="copyList('need')">Copy needs</button>
+      <button class="xbtn" data-i18n="xch_copy_spare" onclick="copyList('spare')">Copy spares</button>
     </div>
     <div class="xcard" id="needCard">
-      <h3>🔴 I Need</h3>
+      <h3 data-i18n="xch_need_title">🔴 I Need</h3>
       <div class="sub" id="needSub"></div>
       <div id="needBody"></div>
     </div>
     <div class="xcard spare" id="spareCard">
-      <h3>🟢 Spares for Trade</h3>
+      <h3 data-i18n="xch_spare_title">🟢 Spares for Trade</h3>
       <div class="sub" id="spareSub"></div>
       <div id="spareBody"></div>
     </div>
@@ -243,17 +331,18 @@
 </div>
 
 <nav><div class="navin">
-  <button class="on" data-v="dash" onclick="go('dash')"><span class="ic">📊</span>Dashboard</button>
-  <button data-v="reg" onclick="go('reg')"><span class="ic">➕</span>Register</button>
-  <button data-v="xch" onclick="go('xch')"><span class="ic">🔄</span>Exchange</button>
+  <button class="on" data-v="dash" onclick="go('dash')"><span class="ic">🏠</span><span data-i18n="nav_home">Home</span></button>
+  <button data-v="reg" onclick="go('reg')"><span class="ic">➕</span><span data-i18n="nav_reg">Register</span></button>
+  <button data-v="fix" onclick="go('fix')"><span class="ic">📅</span><span data-i18n="nav_fix">Fixtures</span></button>
+  <button data-v="xch" onclick="go('xch')"><span class="ic">🔄</span><span data-i18n="nav_xch">Exchange</span></button>
 </div></nav>
 
 <!-- Settings modal -->
 <div class="modal" id="settings">
   <div class="sheet">
-    <h3>Settings</h3>
+    <h3 data-i18n="set_title">Settings</h3>
     <div class="fld">
-      <label>How many albums are you filling?</label>
+      <label data-i18n="set_albums_q">How many albums are you filling?</label>
       <div class="stepper">
         <button onclick="bumpTarget(-1)">−</button>
         <b id="tgtVal">6</b>
@@ -261,14 +350,25 @@
       </div>
     </div>
     <div class="fld">
-      <label>Backup &amp; Restore</label>
-      <button class="save" style="background:var(--teal)" onclick="copyCode()">💾 Copy my save code</button>
+      <label data-i18n="set_backup">Backup &amp; Restore</label>
+      <button class="save" style="background:var(--teal)" data-i18n="set_copycode" onclick="copyCode()">💾 Copy my save code</button>
       <textarea id="codeBox" placeholder="Paste a save code here, then tap Restore…"></textarea>
-      <button class="danger" style="color:var(--lime);border-color:rgba(216,255,62,.4)" onclick="restoreFromBox()">♻ Restore from code</button>
-      <p class="tip">Tap <b>Copy my save code</b>, then paste it into your Notes or WhatsApp. That code is your backup — paste it back here anytime to restore everything.</p>
+      <button class="danger" style="color:var(--lime);border-color:rgba(216,255,62,.4)" data-i18n="set_restore" onclick="restoreFromBox()">♻ Restore from code</button>
+      <p class="tip" data-i18n="set_tip">Tap <b>Copy my save code</b>, then paste it into your Notes or WhatsApp. That code is your backup — paste it back here anytime to restore everything.</p>
     </div>
-    <button class="save" onclick="closeSettings()">Done</button>
-    <button class="danger" onclick="resetAll()">Reset everything to zero</button>
+    <div class="fld">
+      <label>Figuritas QR</label>
+      <button class="save" onclick="figPreview()">🔍 Read a Figuritas code (safe preview)</button>
+      <textarea id="figIn" placeholder="Paste a Figuritas code here…"></textarea>
+      <div id="figPrev"></div>
+      <button class="save" style="background:var(--surf);color:var(--txt);border:1px solid var(--line);margin-top:6px" onclick="figGenerate()">📲 Generate my Figuritas QR</button>
+      <div id="figQR" style="display:flex;justify-content:center;padding:12px 0"></div>
+      <textarea id="figCode" readonly placeholder="Your generated code appears here…"></textarea>
+      <button class="save" style="background:var(--surf);color:var(--txt);border:1px solid var(--line)" onclick="figCopy()">Copy code</button>
+      <p class="tip">⚠ Verify the ordering with the preview before scanning a generated QR into Figuritas.</p>
+    </div>
+    <button class="save" data-i18n="set_done" onclick="closeSettings()">Done</button>
+    <button class="danger" data-i18n="set_reset" onclick="resetAll()">Reset everything to zero</button>
   </div>
 </div>
 
@@ -302,12 +402,57 @@ const GROUPS = [
   {id:'J',teams:[['ARG','Argentina','🇦🇷'],['ALG','Algeria','🇩🇿'],['AUT','Austria','🇦🇹'],['JOR','Jordan','🇯🇴']]},
   {id:'K',teams:[['POR','Portugal','🇵🇹'],['COD','DR Congo','🇨🇩'],['UZB','Uzbekistan','🇺🇿'],['COL','Colombia','🇨🇴']]},
   {id:'L',teams:[['ENG','England','🏴󠁧󠁢󠁥󠁮󠁧󠁿'],['CRO','Croatia','🇭🇷'],['GHA','Ghana','🇬🇭'],['PAN','Panama','🇵🇦']]},
+  {id:'FWC',special:true,teams:[
+    ['FWCS','FWC · Specials','🏆',['00','1','2','3','4']],
+    ['FWCB','FWC · Ball & Countries','⚽',['5','6','7','8']],
+    ['FWCH','FWC · History','📜',['9','10','11','12','13','14','15','16','17','18','19']]
+  ]},
 ];
-const ALLTEAMS = GROUPS.flatMap(g=>g.teams.map(t=>({code:t[0],name:t[1],flag:t[2],grp:g.id})));
-const TOTAL_DESIGNS = ALLTEAMS.length*SPT; // 960
+const DEFN=Array.from({length:20},(_,i)=>String(i+1));
+function teamNums(t){return t[3]||DEFN;}
+const ALLTEAMS = GROUPS.flatMap(g=>g.teams.map(t=>({code:t[0],name:t[1],flag:t[2],grp:g.id,nums:teamNums(t)})));
+const T_BY_CODE={};ALLTEAMS.forEach(t=>T_BY_CODE[t.code]=t);
+const TOTAL_DESIGNS = ALLTEAMS.reduce((s,t)=>s+t.nums.length,0); // 980
 
 let state = {target:6, counts:{}};
 let curGroup = 'A';
+let observer = true; // protected/view-only by default
+let lang='en';try{lang=localStorage.getItem('wc2026-lang')||'en';}catch(e){}
+const I18N={
+ en:{nav_home:'Home',nav_reg:'Register',nav_fix:'Fixtures',nav_xch:'Exchange',
+  albums:'albums',of:'of',slots_filled:'slots filled',designs_collected:'designs collected',
+  stat_albums_full:'Albums Full',stat_collected:'Designs Collected',stat_needed:'Still Needed',stat_spares:'Spares to Trade',
+  sect_album:'Album Completion',sect_group:'Progress by Group',album_word:'Album',full_tag:'✓ FULL',group_word:'Group',to_go:'to go',
+  search_ph:'🔍 Search a team…',hint_edit:'Tap a sticker to add one · press & hold to remove one',hint_locked:'🔒 View-only — tap 🔓 to edit',
+  legend_fewer:'◀ fewer',legend_more:'more ▶',legend_txt:'Green = goal of {n} · red = running low · purple = spares',
+  fix_title:'Fixtures',fix_status_default:'Group stage · Jun 11 – Jun 27, 2026',scheduled:'Scheduled',fix_loading:'Loading live scores…',fix_live:'Live via ESPN · ',fix_unreachable:'⚠ Live feed unreachable here — showing the schedule only',live_tag:'● LIVE · ',
+  xch_need_title:'🔴 I Need',xch_spare_title:'🟢 Spares for Trade',need_sub:'{a} stickers needed across {b} teams',spare_sub:'{a} duplicate stickers across {b} teams',x_nothing:'Nothing missing — nicely done!',x_nodupes:'No duplicates yet.',
+  rep_h1:'Stickers I Still Need',rep_done:'🎉 All albums are complete!',rep_total:'stickers needed',rep_note:'Each line lists the team and the sticker numbers still missing. (×n) means that many copies are needed.',rep_sub:'to complete {n} album(s)',
+  saved_ok:'✓ Saved',saved_warn:'⚠ Back up code!',
+  t_locked:'🔒 Locked — tap 🔓 to edit',t_protected:'🔒 Protected — view-only',t_edit:'🔓 Edit mode ON',t_unlock:'🔒 Tap 🔓 to unlock first',t_restored:'Restored!',t_invalid:'That code is not valid',t_reset:'All counts reset',t_codecopied:'Code copied — and shown in the box below',t_copied:'Copied'},
+ es:{nav_home:'Inicio',nav_reg:'Registrar',nav_fix:'Partidos',nav_xch:'Cambios',
+  albums:'álbumes',of:'de',slots_filled:'casillas llenas',designs_collected:'diseños conseguidos',
+  stat_albums_full:'Álbumes llenos',stat_collected:'Diseños conseguidos',stat_needed:'Faltantes',stat_spares:'Repetidas',
+  sect_album:'Avance por álbum',sect_group:'Avance por grupo',album_word:'Álbum',full_tag:'✓ LLENO',group_word:'Grupo',to_go:'faltan',
+  search_ph:'🔍 Buscar equipo…',hint_edit:'Toca para sumar · mantén presionado para restar',hint_locked:'🔒 Solo lectura — toca 🔓 para editar',
+  legend_fewer:'◀ menos',legend_more:'más ▶',legend_txt:'Verde = meta de {n} · rojo = pocas · morado = repetidas',
+  fix_title:'Partidos',fix_status_default:'Fase de grupos · 11–27 jun 2026',scheduled:'Programado',fix_loading:'Cargando marcadores…',fix_live:'En vivo vía ESPN · ',fix_unreachable:'⚠ Marcadores no disponibles aquí — solo el calendario',live_tag:'● EN VIVO · ',
+  xch_need_title:'🔴 Me faltan',xch_spare_title:'🟢 Repetidas para cambiar',need_sub:'{a} figuritas faltan en {b} equipos',spare_sub:'{a} repetidas en {b} equipos',x_nothing:'¡No falta nada — bien hecho!',x_nodupes:'Aún no hay repetidas.',
+  rep_h1:'Figuritas que me faltan',rep_done:'🎉 ¡Todos los álbumes completos!',rep_total:'figuritas faltan',rep_note:'Cada línea muestra el equipo y los números que faltan. (×n) indica cuántas copias se necesitan.',rep_sub:'para completar {n} álbum(es)',
+  saved_ok:'✓ Guardado',saved_warn:'⚠ ¡Respalda el código!',
+  t_locked:'🔒 Bloqueado — toca 🔓 para editar',t_protected:'🔒 Protegido — solo lectura',t_edit:'🔓 Modo edición',t_unlock:'🔒 Toca 🔓 para desbloquear',t_restored:'¡Restaurado!',t_invalid:'Código no válido',t_reset:'Todo borrado',t_codecopied:'Código copiado — y mostrado abajo',t_copied:'Copiado'}
+};
+function t(k){return (I18N[lang]&&I18N[lang][k])||I18N.en[k]||k;}
+function applyI18n(){
+  document.querySelectorAll('[data-i18n]').forEach(el=>{el.textContent=t(el.getAttribute('data-i18n'));});
+  document.querySelectorAll('[data-i18n-ph]').forEach(el=>{el.placeholder=t(el.getAttribute('data-i18n-ph'));});
+  const lb=$('langBtn');if(lb)lb.textContent=lang==='en'?'ES':'EN';
+  document.documentElement.lang=lang;
+  updateLockUI();renderDash();renderExchange();
+  if($('v-reg').classList.contains('active'))renderTeams();
+  if($('v-fix').classList.contains('active'))renderFixturesView();
+}
+function toggleLang(){lang=lang==='en'?'es':'en';try{localStorage.setItem('wc2026-lang',lang);}catch(e){}applyI18n();}
 
 /* ---------- storage (layered + manual backup) ---------- */
 function lsGet(){try{return localStorage.getItem(KEY);}catch(e){return null;}}
@@ -320,9 +465,9 @@ async function doSave(){
   flashSaved(ok);
 }
 function flashSaved(ok){const s=$('saved');if(!s)return;
-  s.textContent=ok?'✓ Saved':'⚠ Back up code!';s.classList.toggle('warn',!ok);s.classList.add('on');
+  s.textContent=ok?t('saved_ok'):t('saved_warn');s.classList.toggle('warn',!ok);s.classList.add('on');
   clearTimeout(s._t);s._t=setTimeout(()=>s.classList.remove('on'),ok?1100:3200);}
-function seedAll(v){state.counts={};ALLTEAMS.forEach(t=>{for(let n=1;n<=SPT;n++)state.counts[t.code+'-'+n]=v;});}
+function seedAll(v){state.counts={};ALLTEAMS.forEach(t=>{t.nums.forEach(n=>state.counts[t.code+'-'+n]=v);});}
 async function load(){
   let v=null;
   if(window.storage&&window.storage.get){try{const r=await window.storage.get(KEY,false);if(r&&r.value)v=r.value;}catch(e){}}
@@ -330,26 +475,82 @@ async function load(){
   if(v){try{state=Object.assign({target:6,counts:{},seeded:true},JSON.parse(v));return;}catch(e){}}
   state={target:6,counts:{},seeded:true};seedAll(6);doSave();
 }
-/* compact save code: WC26.<target>.<960 base36 chars> */
-function makeCode(){let s='';ALLTEAMS.forEach(t=>{for(let n=1;n<=SPT;n++){let c=get(t.code,n);if(c>35)c=35;s+=c.toString(36);}});return 'WC26.'+state.target+'.'+s;}
+/* compact save code: WC26.<target>.<base36 chars, one per sticker in ALLTEAMS order> */
+function makeCode(){let s='';ALLTEAMS.forEach(t=>{t.nums.forEach(n=>{let c=get(t.code,n);if(c>35)c=35;s+=c.toString(36);});});return 'WC26.'+state.target+'.'+s;}
 function applyCode(code){
   const p=(code||'').trim().split('.');
   if(p[0]!=='WC26'||p.length<3)throw 0;
   const tgt=parseInt(p[1],10),s=p[2];
-  if(s.length!==ALLTEAMS.length*SPT)throw 0;
+  if(!/^[0-9a-z]*$/.test(s))throw 0;
   state.target=(tgt>=1&&tgt<=12)?tgt:6;state.counts={};let i=0;
-  ALLTEAMS.forEach(t=>{for(let n=1;n<=SPT;n++){const c=parseInt(s[i++],36)||0;if(c>0)state.counts[t.code+'-'+n]=c;}});
+  ALLTEAMS.forEach(t=>{t.nums.forEach(n=>{const ch=s[i++];const c=ch===undefined?0:(parseInt(ch,36)||0);if(c>0)state.counts[t.code+'-'+n]=c;});});
   doSave();
 }
-function copyCode(){const code=makeCode();const box=$('codeBox');if(box)box.value=code;copyText(code,'Code copied — and shown in the box below');}
-function restoreFromBox(){const c=$('codeBox')?$('codeBox').value:'';try{applyCode(c);$('settings').classList.remove('on');toast('Restored from code!');go('dash');}catch(e){toast('That code is not valid');}}
+function copyCode(){const code=makeCode();const box=$('codeBox');if(box)box.value=code;copyText(code,t('t_codecopied'));}
+function restoreFromBox(){if(observer){toast(t('t_unlock'));return;}const c=$('codeBox')?$('codeBox').value:'';try{applyCode(c);$('settings').classList.remove('on');toast(t('t_restored'));go('dash');}catch(e){toast(t('t_invalid'));}}
 function downloadBackup(){try{const blob=new Blob([JSON.stringify(state)],{type:'application/json'});const url=URL.createObjectURL(blob);const a=document.createElement('a');a.href=url;a.download='wc2026-backup.json';document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1000);}catch(e){toast('Use Copy save code instead');}}
+
+/* ---------- Figuritas QR codec ----------
+   Format (reverse-engineered): marker '⋋~' + base64(gzip(plane0)) + ';' + base64(gzip(plane1))
+   Each plane = 123 bytes (984 bits). Per sticker i: 2-bit count = bit(plane0,i) + 2*bit(plane1,i), capped 0-3.
+   Sticker order below (specials first, then teams A→L) — VERIFY with preview before trusting. */
+const FIG_FIELD=123, FIG_SPECIALS_FIRST=true;
+function figOrder(){const o=[];
+  const push=g=>g.teams.forEach(tt=>teamNums(tt).forEach(n=>o.push([tt[0],n])));
+  if(FIG_SPECIALS_FIRST)GROUPS.filter(g=>g.special).forEach(push);
+  GROUPS.filter(g=>!g.special).forEach(push);
+  if(!FIG_SPECIALS_FIRST)GROUPS.filter(g=>g.special).forEach(push);
+  return o;}
+function b64FromBytes(u8){let s='';for(let i=0;i<u8.length;i++)s+=String.fromCharCode(u8[i]);return btoa(s);}
+function bytesFromB64(b){const s=atob(b);const u=new Uint8Array(s.length);for(let i=0;i<s.length;i++)u[i]=s.charCodeAt(i);return u;}
+async function gz(u8){const cs=new CompressionStream('gzip');const w=cs.writable.getWriter();w.write(u8);w.close();return new Uint8Array(await new Response(cs.readable).arrayBuffer());}
+async function gunz(u8){const ds=new DecompressionStream('gzip');const w=ds.writable.getWriter();w.write(u8);w.close();return new Uint8Array(await new Response(ds.readable).arrayBuffer());}
+async function figEncode(){
+  if(typeof CompressionStream==='undefined')throw 0;
+  const order=figOrder(),p0=new Uint8Array(FIG_FIELD),p1=new Uint8Array(FIG_FIELD);
+  order.forEach(([code,n],i)=>{let c=get(code,n);if(c>3)c=3;if(c&1)p0[i>>3]|=1<<(i&7);if(c&2)p1[i>>3]|=1<<(i&7);});
+  return '⋋~'+b64FromBytes(await gz(p0))+';'+b64FromBytes(await gz(p1));
+}
+async function figDecode(code){
+  const idx=code.indexOf('H4sI');if(idx<0)throw 0;
+  const parts=code.slice(idx).trim().split(';');if(parts.length<2)throw 0;
+  const p0=await gunz(bytesFromB64(parts[0].trim())),p1=await gunz(bytesFromB64(parts[1].trim()));
+  const order=figOrder();
+  return order.map(([code2,n],i)=>[code2,n,((p0[i>>3]>>(i&7))&1)+2*((p1[i>>3]>>(i&7))&1)]);
+}
+function figGenerate(){
+  figEncode().then(code=>{
+    $('figCode').value=code;
+    const box=$('figQR');box.innerHTML='';
+    if(typeof QRCode!=='undefined'){box.style.background='#fff';box.style.borderRadius='12px';new QRCode(box,{text:code,width:230,height:230,correctLevel:QRCode.CorrectLevel.M});}
+    else{box.style.background='';box.innerHTML='<div class="tip">QR image needs internet once — the code above is ready to copy.</div>';}
+  }).catch(e=>toast('Needs a modern browser (gzip support)'));
+}
+function figCopy(){copyText($('figCode').value||'',t('t_copied'));}
+function figPreview(){
+  const code=$('figIn').value;if(!code.trim()){toast('Paste a code first');return;}
+  figDecode(code).then(res=>{
+    const nm=c=>(T_BY_CODE[c]?T_BY_CODE[c].name:c);
+    const miss=res.filter(r=>r[2]===0),dup=res.filter(r=>r[2]>=2),owned=res.filter(r=>r[2]>0).length;
+    let h='<div class="tip">Owned <b>'+owned+'</b>/'+res.length+' · Missing <b>'+miss.length+'</b> · With dupes <b>'+dup.length+'</b></div>';
+    h+='<div class="tip"><b>Missing:</b> '+(miss.map(r=>nm(r[0])+' '+r[1]).join(', ')||'—')+'</div>';
+    h+='<div class="tip"><b>Dupes:</b> '+(dup.map(r=>nm(r[0])+' '+r[1]).join(', ')||'—')+'</div>';
+    h+='<button class="danger" style="color:var(--lime);border-color:rgba(216,255,62,.4);margin-top:8px" onclick="figApply()">Import this into my app</button>';
+    $('figPrev').innerHTML=h;window._figRes=res;
+  }).catch(e=>toast('Could not read that code'));
+}
+function figApply(){
+  if(observer){toast(t('t_unlock'));return;}
+  const res=window._figRes;if(!res)return;
+  state.counts={};res.forEach(([code,n,c])=>{if(c>0)state.counts[code+'-'+n]=c;});
+  doSave();$('settings').classList.remove('on');toast(t('t_restored'));go('dash');
+}
 
 /* ---------- helpers ---------- */
 const $=id=>document.getElementById(id);
 const get=(code,n)=>state.counts[code+'-'+n]||0;
 function setCount(code,n,v){const k=code+'-'+n;v=Math.max(0,v);if(v===0)delete state.counts[k];else state.counts[k]=v;save();}
-function teamStats(code){let distinct=0,full=0;for(let n=1;n<=SPT;n++){const c=get(code,n);if(c>0)distinct++;if(c>=state.target)full++;}return{distinct,full};}
+function teamStats(code){const nums=(T_BY_CODE[code]||{nums:DEFN}).nums;let distinct=0,full=0;nums.forEach(n=>{const c=get(code,n);if(c>0)distinct++;if(c>=state.target)full++;});return{distinct,full,total:nums.length};}
 function toast(m){const t=$('toast');t.textContent=m;t.classList.add('on');setTimeout(()=>t.classList.remove('on'),1600);}
 
 /* ---------- navigation ---------- */
@@ -358,72 +559,147 @@ function go(v){
   $('v-'+v).classList.add('active');
   document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('on',b.dataset.v===v));
   if(v==='dash')renderDash();
-  if(v==='reg')renderTeams();
+  if(v==='reg')renderRegister();
+  if(v==='fix')renderFixturesView();
   if(v==='xch')renderExchange();
   window.scrollTo(0,0);
 }
 
 /* ---------- dashboard ---------- */
 function renderDash(){
-  const T=state.target;let filled=0,distinct=0,full=0,spare=0,missDesigns=0,need=0;
-  ALLTEAMS.forEach(t=>{for(let n=1;n<=SPT;n++){const c=get(t.code,n);
-    filled+=Math.min(c,T); if(c>0)distinct++; else missDesigns++;
-    if(c>=T)full++; if(c>T)spare+=c-T; if(c<T)need+=T-c;}});
+  const T=state.target;let filled=0,distinct=0,spare=0,need=0;
+  const albumFill=new Array(T).fill(0);
+  ALLTEAMS.forEach(t=>{t.nums.forEach(n=>{const c=get(t.code,n);
+    filled+=Math.min(c,T);
+    if(c>0)distinct++;
+    if(c>T)spare+=c-T;
+    if(c<T)need+=T-c;
+    for(let k=1;k<=T;k++) if(c>=k) albumFill[k-1]++;
+  });});
+  let completed=0;for(let k=0;k<T;k++) if(albumFill[k]===TOTAL_DESIGNS) completed++;
   const totalSlots=TOTAL_DESIGNS*T;
-  const pct=totalSlots? Math.round(filled/totalSlots*100):0;
-  $('albumLine').textContent=T+(T===1?' Album':' Albums');
-  $('totalN').textContent=totalSlots.toLocaleString();
-  $('filledN').textContent=filled.toLocaleString();
-  $('distinctN').textContent=distinct;
+  const pct=totalSlots?Math.round(filled/totalSlots*100):0;
+  $('albumLine').textContent=T;
+  $('heroLine').innerHTML='<b>'+filled.toLocaleString()+'</b> '+t('of')+' <b>'+totalSlots.toLocaleString()+'</b> '+t('slots_filled')+'<br><b>'+distinct+'</b>/'+TOTAL_DESIGNS+' '+t('designs_collected');
   $('sNeed').textContent=need.toLocaleString();
   $('sSpare').textContent=spare.toLocaleString();
-  $('sFull').textContent=full;
-  $('sMiss').textContent=missDesigns;
+  $('sAlbums').textContent=completed+'/'+T;
+  $('sDistinct').textContent=distinct;
   const ring=$('ring');ring.style.setProperty('--p',pct);$('ringPct').textContent=pct+'%';
+  // album completion rows
+  const al=$('albumList');al.innerHTML='';
+  for(let k=1;k<=T;k++){
+    const fdes=albumFill[k-1],apct=Math.round(fdes/TOTAL_DESIGNS*100),full=fdes===TOTAL_DESIGNS;
+    const el=document.createElement('div');el.className='arow'+(full?' full':'');
+    el.innerHTML='<div class="top"><span class="an">'+t('album_word')+' '+k+'</span>'+
+      (full?'<span class="fulltag">'+t('full_tag')+'</span>':'<span class="apct">'+apct+'% · '+(lang==='es'?(t('to_go')+' '+(TOTAL_DESIGNS-fdes)):((TOTAL_DESIGNS-fdes)+' '+t('to_go')))+'</span>')+
+      '</div><div class="bar"><i></i></div>';
+    al.appendChild(el);
+    requestAnimationFrame(()=>{el.querySelector('.bar i').style.width=apct+'%';});
+  }
   // groups
   const gl=$('groupList');gl.innerHTML='';
   GROUPS.forEach(g=>{
-    let gf=0;const slots=g.teams.length*SPT*T;
-    g.teams.forEach(t=>{for(let n=1;n<=SPT;n++)gf+=Math.min(get(t[0],n),T);});
+    let gf=0,gtot=0;
+    g.teams.forEach(t=>{teamNums(t).forEach(n=>{gtot++;gf+=Math.min(get(t[0],n),T);});});
+    const slots=gtot*T;
     const gp=slots?Math.round(gf/slots*100):0;
     const flags=g.teams.map(t=>t[2]).join(' ');
+    const label=g.special?g.id:(t('group_word')+' '+g.id);
     const el=document.createElement('div');el.className='grow';
-    el.innerHTML=`<div class="top"><span class="gtag">Group ${g.id}</span><span class="flags">${flags}</span><span class="pct">${gp}%</span></div><div class="bar"><i></i></div>`;
+    el.innerHTML='<div class="top"><span class="gtag">'+label+'</span><span class="flags">'+flags+'</span><span class="pct">'+gp+'%</span></div><div class="bar"><i></i></div>';
     el.onclick=()=>{curGroup=g.id;go('reg');};
     gl.appendChild(el);
     requestAnimationFrame(()=>{el.querySelector('.bar i').style.width=gp+'%';});
   });
 }
 
-/* ---------- register ---------- */
-function renderChips(){
-  const c=$('chips');c.innerHTML='';
-  GROUPS.forEach(g=>{const b=document.createElement('button');b.className='chip'+(g.id===curGroup?' on':'');
-    b.textContent='Grp '+g.id;b.onclick=()=>{curGroup=g.id;renderChips();renderTeams();};c.appendChild(b);});
+/* ---------- register: wheel + search + teams ---------- */
+function renderRegister(){
+  initSearch();
+  if(!$('wheel').children.length) renderWheel();
+  else { scrollToGroup(curGroup,true); updateWheel(); }
+  renderTeams();
 }
+function renderWheel(){
+  const w=$('wheel');w.innerHTML='';
+  GROUPS.forEach(g=>{
+    const seg=document.createElement('div');seg.className='wseg';seg.dataset.g=g.id;
+    seg.innerHTML='<span class="wg">'+(g.special?'EXTRA':'GROUP')+'</span><span class="wl">'+g.id+'</span><span class="wf">'+g.teams.map(t=>t[2]).join('')+'</span>';
+    seg.onclick=()=>scrollToGroup(g.id);
+    w.appendChild(seg);
+  });
+  if(!w._sc){w._sc=1;w.addEventListener('scroll',onWheelScroll,{passive:true});}
+  requestAnimationFrame(()=>{scrollToGroup(curGroup,true);updateWheel();});
+}
+function scrollToGroup(id,instant){
+  const w=$('wheel');const seg=w.querySelector('.wseg[data-g="'+id+'"]');if(!seg)return;
+  const left=seg.offsetLeft-(w.clientWidth/2)+(seg.clientWidth/2);
+  w.scrollTo({left:Math.max(0,left),behavior:instant?'auto':'smooth'});
+}
+function updateWheel(){
+  const w=$('wheel');const center=w.scrollLeft+w.clientWidth/2;let best=null,bestD=1e9;
+  [...w.children].forEach(seg=>{
+    const segc=seg.offsetLeft+seg.clientWidth/2,d=segc-center,ad=Math.abs(d);
+    const scale=Math.max(.6,1.35-ad/210);
+    seg.style.transform='rotateY('+Math.max(-62,Math.min(62,-d/3))+'deg) scale('+scale+')';
+    seg.style.opacity=Math.max(.3,1-ad/300);
+    seg.style.zIndex=String(Math.max(0,200-Math.round(ad)));
+    seg.classList.toggle('sel',ad<seg.clientWidth/2);
+    if(ad<bestD){bestD=ad;best=seg;}
+  });
+  return best;
+}
+let wheelTimer;
+function onWheelScroll(){
+  updateWheel();clearTimeout(wheelTimer);
+  wheelTimer=setTimeout(()=>{const best=updateWheel();if(best&&best.dataset.g!==curGroup){curGroup=best.dataset.g;renderTeams();}},110);
+}
+function initSearch(){
+  const inp=$('teamSearch');if(!inp||inp._init)return;inp._init=1;
+  const box=$('searchResults');
+  inp.addEventListener('input',()=>{
+    const q=inp.value.trim().toLowerCase();
+    if(!q){box.innerHTML='';box.classList.remove('on');return;}
+    const matches=ALLTEAMS.filter(t=>t.name.toLowerCase().includes(q)||t.code.toLowerCase().includes(q)).slice(0,6);
+    box.innerHTML=matches.map(t=>'<div class="sr" data-code="'+t.code+'" data-g="'+t.grp+'"><span>'+t.flag+'</span> '+t.name+' <small>Grp '+t.grp+'</small></div>').join('');
+    box.classList.toggle('on',matches.length>0);
+    [...box.children].forEach(r=>r.onclick=()=>{jumpToTeam(r.dataset.g,r.dataset.code);inp.value='';box.innerHTML='';box.classList.remove('on');inp.blur();});
+  });
+  document.addEventListener('click',e=>{if(!inp.parentNode.contains(e.target))box.classList.remove('on');});
+}
+function jumpToTeam(gid,code){
+  curGroup=gid;scrollToGroup(gid,true);updateWheel();renderTeams();
+  setTimeout(()=>{
+    const list=$('teamList'),teams=[...list.querySelectorAll('.team')];
+    const idx=GROUPS.find(g=>g.id===gid).teams.findIndex(t=>t[0]===code);
+    const el=teams[idx];if(el){openOnly(el);el.scrollIntoView({behavior:'smooth',block:'center'});}
+  },50);
+}
+function openOnly(el){$('teamList').querySelectorAll('.team.open').forEach(t=>t.classList.remove('open'));el.classList.add('open');}
 function renderTeams(){
-  renderChips();
-  const lg=$('legGoal');if(lg)lg.textContent=state.target;
+  const lt=$('legtxt');if(lt)lt.innerHTML=t('legend_txt').replace('{n}','<b>'+state.target+'</b>');
   const list=$('teamList');list.innerHTML='';
   const g=GROUPS.find(x=>x.id===curGroup);
-  g.teams.forEach(t=>{
-    const[code,name,flag]=t;const st=teamStats(code);
+  g.teams.forEach(t2=>{
+    const[code,name,flag]=t2;const nums=teamNums(t2);const st=teamStats(code);
     const team=document.createElement('div');team.className='team';
-    const done=st.distinct===SPT;
-    team.innerHTML=`<div class="head"><span class="fl">${flag}</span>
-      <span class="nm">${name}<small>Group ${curGroup} · ${code}</small></span>
-      <span class="mini ${done?'done':''}">${st.distinct}/${SPT}</span>
-      <span class="chev">▼</span></div><div class="gridwrap"><div class="wm">${flag}</div><div class="grid"></div></div>`;
+    const done=st.distinct===st.total;
+    const sub=(g.special?'':(t('group_word')+' '+curGroup+' · '))+code;
+    team.innerHTML='<div class="head"><span class="fl">'+flag+'</span>'+
+      '<span class="nm">'+name+'<small>'+sub+'</small></span>'+
+      '<span class="mini '+(done?'done':'')+'">'+st.distinct+'/'+st.total+'</span>'+
+      '<span class="chev">▼</span></div><div class="gridwrap"><div class="wm">'+flag+'</div><div class="grid"></div></div>';
     const grid=team.querySelector('.grid');
-    for(let n=1;n<=SPT;n++)grid.appendChild(makeCell(code,n));
-    team.querySelector('.head').onclick=()=>team.classList.toggle('open');
+    nums.forEach(n=>grid.appendChild(makeCell(code,n)));
+    team.querySelector('.head').onclick=()=>{const wasOpen=team.classList.contains('open');openOnly(team);if(wasOpen)team.classList.remove('open');};
     list.appendChild(team);
   });
 }
 function makeCell(code,n){
   const c=get(code,n);const cell=document.createElement('div');
   cell.dataset.code=code;cell.dataset.n=n;
-  cell.innerHTML=`<span class="snum">#${n}</span><span class="qty">0</span>`;
+  cell.innerHTML='<span class="delta"></span><span class="snum">'+n+'</span><span class="qbadge">0</span>';
   paintCell(cell,c);
   attachPress(cell);
   return cell;
@@ -453,33 +729,107 @@ function attachPress(cell){
   cell.addEventListener('pointercancel',()=>{cell.classList.remove('pressing');if(timer){clearTimeout(timer);timer=null;}moved=true;});
   cell.addEventListener('contextmenu',e=>e.preventDefault());
 }
-function hueFor(c){const T=state.target;if(c<=0)return 0;if(c<=T)return (c/T)*120;return Math.min(245,120+(c-T)*30);}
+function hueFor(c){const T=state.target;if(c<=0)return 0;if(c<=T)return (c/T)*120;return Math.min(290,120+(c-T)*45);}
 function paintCell(cell,c){
-  const h=hueFor(c),empty=c<=0;
-  cell.className='cell'+(c>0?' has':'');
+  const T=state.target,h=hueFor(c),empty=c<=0,surplus=c>T,lack=c<T;
+  cell.className='cell'+(c>0?' has':'')+(surplus?' surplus':'')+(lack?' lack':'');
   cell.style.borderStyle='solid';
-  cell.style.borderColor=`hsl(${h},72%,${empty?42:56}%)`;
-  cell.style.background=`hsla(${h},80%,50%,${empty?0.08:0.17})`;
-  const q=cell.querySelector('.qty');
-  if(q){q.textContent=c;q.style.color=`hsl(${h},92%,${empty?56:66}%)`;}
+  cell.style.borderColor='hsl('+h+',75%,'+(empty?42:58)+'%)';
+  cell.style.background='hsla('+h+',85%,50%,'+(empty?0.08:(surplus?0.30:0.16))+')';
+  cell.style.boxShadow=surplus?'0 0 16px hsla('+h+',90%,60%,.55)':'';
+  const s=cell.querySelector('.snum');if(s)s.style.color='hsl('+h+',95%,'+(empty?56:68)+'%)';
+  const q=cell.querySelector('.qbadge');if(q){q.textContent=c;q.style.color=lack?'#ff8aa3':(surplus?'hsl('+h+',85%,68%)':'var(--gold)');}
+  const d=cell.querySelector('.delta');
+  if(d){
+    if(surplus){d.textContent='+'+(c-T);d.style.display='flex';d.style.background='hsl('+h+',88%,58%)';d.style.color='#0a0e1a';}
+    else if(lack){d.textContent='−'+(T-c);d.style.display='flex';d.style.background='rgba(255,82,119,.92)';d.style.color='#fff';}
+    else{d.style.display='none';}
+  }
 }
 function change(cell,d){
-  const code=cell.dataset.code,n=+cell.dataset.n;
+  if(observer){toast(t('t_locked'));return;}
+  const code=cell.dataset.code,n=cell.dataset.n;
   let c=get(code,n)+d;c=Math.max(0,c);setCount(code,n,c);
   paintCell(cell,c);
-  // update team mini header
   const team=cell.closest('.team');const st=teamStats(code);
-  const mini=team.querySelector('.mini');mini.textContent=st.distinct+'/'+SPT;
-  mini.classList.toggle('done',st.distinct===SPT);
+  const mini=team.querySelector('.mini');mini.textContent=st.distinct+'/'+st.total;
+  mini.classList.toggle('done',st.distinct===st.total);
 }
 
-/* ---------- exchange ---------- */
+/* ---------- fixtures + live scores ---------- */
+const WC_FEED='https://site.api.espn.com/apis/site/v2/sports/soccer/fifa.world/scoreboard';
+const ESPN_ALIAS={CGO:'COD',TUE:'TUR'};
+let scoreMap={},scoresLoaded=false;
+function pairKey(a,b){return [a,b].sort().join('|');}
+function teamByCode(c){return ALLTEAMS.find(t=>t.code===c);}
+function groupMatchups(g){
+  const t=g.teams.map(x=>x[0]);
+  return [[0,1],[2,3],[0,2],[1,3],[0,3],[1,2]].map(([i,j])=>({a:t[i],b:t[j]}));
+}
+function matchCode(comp){
+  const team=comp.team||{};
+  const up=((team.abbreviation||team.shortDisplayName||'')+'').toUpperCase();
+  if(teamByCode(up))return up;
+  if(ESPN_ALIAS[up]&&teamByCode(ESPN_ALIAS[up]))return ESPN_ALIAS[up];
+  const nm=((team.displayName||team.name||'')+'').toLowerCase();
+  const t=ALLTEAMS.find(x=>{const w=x.name.toLowerCase().split(' ')[0];return nm.includes(w)||x.name.toLowerCase().includes(nm);});
+  return t?t.code:null;
+}
+async function loadScores(force){
+  const st=$('fixStatus');
+  if(scoresLoaded&&!force){renderFixtures();return;}
+  st.textContent=t('fix_loading');
+  try{
+    const res=await fetch(WC_FEED+'?dates=20260611-20260719&limit=400',{cache:'no-store'});
+    if(!res.ok)throw 0;
+    const data=await res.json();scoreMap={};
+    (data.events||[]).forEach(ev=>{
+      const comp=ev.competitions&&ev.competitions[0];if(!comp||!comp.competitors||comp.competitors.length<2)return;
+      const cs=comp.competitors,c1=matchCode(cs[0]),c2=matchCode(cs[1]);if(!c1||!c2)return;
+      const stt=(ev.status&&ev.status.type)||{};
+      scoreMap[pairKey(c1,c2)]={c1,c2,s1:cs[0].score,s2:cs[1].score,
+        venue:comp.venue?comp.venue.fullName:'',
+        city:(comp.venue&&comp.venue.address&&comp.venue.address.city)||'',
+        date:ev.date,state:stt.state||'pre',detail:stt.shortDetail||''};
+    });
+    scoresLoaded=true;
+    st.textContent=t('fix_live')+new Date().toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'});
+  }catch(e){
+    st.textContent=t('fix_unreachable');
+  }
+  renderFixtures();
+}
+function fmtDate(iso){if(!iso)return '';try{return new Date(iso).toLocaleString([],{month:'short',day:'numeric',hour:'2-digit',minute:'2-digit'});}catch(e){return '';}}
+function renderFixtures(){
+  const list=$('fixList');list.innerHTML='';
+  GROUPS.forEach(g=>{
+    if(g.special)return;
+    const card=document.createElement('div');card.className='fixgrp';
+    let h='<div class="fg-h"><span class="fg-t">'+t('group_word')+' '+g.id+'</span><span class="fg-fl">'+g.teams.map(t=>t[2]).join(' ')+'</span></div>';
+    groupMatchups(g).forEach(m=>{
+      const ta=teamByCode(m.a),tb=teamByCode(m.b),sc=scoreMap[pairKey(m.a,m.b)];
+      let mid='vs',cls='',sub=t('scheduled');
+      if(sc){
+        const live=sc.state==='in',post=sc.state==='post';
+        const sa=sc.c1===m.a?sc.s1:sc.s2, sb=sc.c1===m.a?sc.s2:sc.s1;
+        if(live||post){mid=(sa==null?0:sa)+' - '+(sb==null?0:sb);cls=live?'live':'done';}
+        sub=(sc.detail||fmtDate(sc.date)||t('scheduled'))+(sc.city?(' · '+sc.city):'');
+      }
+      h+='<div class="fixm '+cls+'"><span class="fm-a">'+ta.name+' '+ta.flag+'</span><span class="fm-s">'+mid+'</span><span class="fm-b">'+tb.flag+' '+tb.name+'</span></div>';
+      h+='<div class="fm-sub'+(cls==='live'?' livetag':'')+'">'+(cls==='live'?t('live_tag'):'')+sub+'</div>';
+    });
+    card.innerHTML=h;list.appendChild(card);
+  });
+}
+function renderFixturesView(){const st=$('fixStatus');if(st&&!scoresLoaded)st.textContent=t('fix_status_default');renderFixtures();loadScores(false);}
+
+
 function buildLists(){
   const T=state.target;const need=[],spare=[];
   ALLTEAMS.forEach(t=>{
     const needNums=[],spareNums=[];
-    for(let n=1;n<=SPT;n++){const c=get(t.code,n);
-      if(c<T)needNums.push([n,T-c]); if(c>T)spareNums.push([n,c-T]);}
+    t.nums.forEach(n=>{const c=get(t.code,n);
+      if(c<T)needNums.push([n,T-c]); if(c>T)spareNums.push([n,c-T]);});
     if(needNums.length)need.push({t,nums:needNums});
     if(spareNums.length)spare.push({t,nums:spareNums});
   });
@@ -489,10 +839,10 @@ function renderExchange(){
   const{need,spare}=buildLists();
   const nTot=need.reduce((s,x)=>s+x.nums.reduce((a,b)=>a+b[1],0),0);
   const sTot=spare.reduce((s,x)=>s+x.nums.reduce((a,b)=>a+b[1],0),0);
-  $('needSub').textContent=nTot?`${nTot} stickers needed across ${need.length} teams`:'';
-  $('spareSub').textContent=sTot?`${sTot} duplicate stickers across ${spare.length} teams`:'';
-  $('needBody').innerHTML=need.length?need.map(x=>line(x,false)).join(''):'<div class="empty">Nothing missing — nicely done!</div>';
-  $('spareBody').innerHTML=spare.length?spare.map(x=>line(x,true)).join(''):'<div class="empty">No duplicates yet.</div>';
+  $('needSub').textContent=nTot?t('need_sub').replace('{a}',nTot).replace('{b}',need.length):'';
+  $('spareSub').textContent=sTot?t('spare_sub').replace('{a}',sTot).replace('{b}',spare.length):'';
+  $('needBody').innerHTML=need.length?need.map(x=>line(x,false)).join(''):'<div class="empty">'+t('x_nothing')+'</div>';
+  $('spareBody').innerHTML=spare.length?spare.map(x=>line(x,true)).join(''):'<div class="empty">'+t('x_nodupes')+'</div>';
 }
 function line(x,spareMode){
   const nums=x.nums.map(([n,q])=>`#${n}<b>×${q}</b>`).join(', ');
@@ -500,13 +850,11 @@ function line(x,spareMode){
 }
 function copyList(which){
   const{need,spare}=buildLists();const T=state.target;
-  let txt='⚽ WORLD CUP 2026 STICKERS\nFilling '+T+' album'+(T>1?'s':'')+'\n';
-  const fmt=arr=>arr.map(x=>`${x.t.flag} ${x.t.name}: `+x.nums.map(([n,q])=>`#${n}×${q}`).join(', ')).join('\n');
-  if(which!=='spare'){txt+='\n🔴 I NEED:\n'+(need.length?fmt(need):'— nothing —')+'\n';}
-  if(which!=='need'){txt+='\n🟢 SPARES TO TRADE:\n'+(spare.length?fmt(spare):'— none —')+'\n';}
-  const done=()=>toast('Copied to clipboard');
-  if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(txt).then(done).catch(()=>fallbackCopy(txt,done));}
-  else fallbackCopy(txt,done);
+  let txt='⚽ '+(lang==='es'?'FIGURITAS — MUNDIAL 2026':'WORLD CUP 2026 STICKERS')+'\n'+t('rep_sub').replace('{n}',T)+'\n';
+  const fmt=arr=>arr.map(x=>x.t.flag+' '+x.t.name+': '+x.nums.map(([n,q])=>'#'+n+'×'+q).join(', ')).join('\n');
+  if(which!=='spare'){txt+='\n'+t('xch_need_title')+':\n'+(need.length?fmt(need):'—')+'\n';}
+  if(which!=='need'){txt+='\n'+t('xch_spare_title')+':\n'+(spare.length?fmt(spare):'—')+'\n';}
+  copyText(txt,t('t_copied'));
 }
 function copyText(txt,msg){const done=()=>toast(msg||'Copied to clipboard');
   if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(txt).then(done).catch(()=>fallbackCopy(txt,done));
@@ -518,47 +866,57 @@ function needByGroup(){const{need}=buildLists();return GROUPS.map(g=>({g,teams:n
 function reportText(){
   const T=state.target,groups=needByGroup();
   const tot=groups.reduce((s,gr)=>s+gr.teams.reduce((a,x)=>a+x.nums.reduce((p,q)=>p+q[1],0),0),0);
-  if(!tot)return '⚽ WORLD CUP 2026 STICKERS\nAll '+T+' album'+(T>1?'s':'')+' complete! 🎉';
-  let t='⚽ WORLD CUP 2026 — STICKERS I STILL NEED\nTo complete '+T+' album'+(T>1?'s':'')+' · '+new Date().toLocaleDateString()+'\nTotal needed: '+tot+'\n(×n = copies needed)\n';
-  groups.forEach(gr=>{t+='\n— GROUP '+gr.g.id+' —\n';
-    gr.teams.forEach(x=>{t+=x.t.flag+' '+x.t.name+': '+x.nums.map(([n,q])=>q>1?('#'+n+'×'+q):('#'+n)).join(', ')+'\n';});});
-  return t;
+  if(!tot)return '⚽ '+t('rep_done');
+  let out='⚽ '+t('rep_h1').toUpperCase()+'\n'+t('rep_sub').replace('{n}',T)+' · '+new Date().toLocaleDateString()+'\n'+tot+' '+t('rep_total')+'\n(×n)\n';
+  groups.forEach(gr=>{out+='\n— '+t('group_word').toUpperCase()+' '+gr.g.id+' —\n';
+    gr.teams.forEach(x=>{out+=x.t.flag+' '+x.t.name+': '+x.nums.map(([n,q])=>q>1?('#'+n+'×'+q):('#'+n)).join(', ')+'\n';});});
+  return out;
 }
 function openReport(){
   const T=state.target,groups=needByGroup();
   const tot=groups.reduce((s,gr)=>s+gr.teams.reduce((a,x)=>a+x.nums.reduce((p,q)=>p+q[1],0),0),0);
-  let h=`<h1>Stickers I Still Need</h1><div class="rmeta">World Cup 2026 &middot; to complete ${T} album${T>1?'s':''}<br>${new Date().toLocaleDateString(undefined,{year:'numeric',month:'long',day:'numeric'})}</div>`;
-  if(!tot){h+=`<div class="rdone">🎉 All ${T} albums are complete!</div>`;}
+  let h='<h1>'+t('rep_h1')+'</h1><div class="rmeta">'+t('rep_sub').replace('{n}',T)+'<br>'+new Date().toLocaleDateString(undefined,{year:'numeric',month:'long',day:'numeric'})+'</div>';
+  if(!tot){h+='<div class="rdone">'+t('rep_done')+'</div>';}
   else{
-    h+=`<div class="rtot"><b>${tot}</b>stickers needed</div>`;
-    h+=`<div class="rnote">Each line lists the team and the sticker numbers still missing. <b>(×n)</b> means that many copies are needed.</div>`;
+    h+='<div class="rtot"><b>'+tot+'</b>'+t('rep_total')+'</div>';
+    h+='<div class="rnote">'+t('rep_note')+'</div>';
     groups.forEach(gr=>{
-      h+=`<div class="rep-grp"><div class="gh">Group ${gr.g.id}</div>`;
+      h+='<div class="rep-grp"><div class="gh">'+t('group_word')+' '+gr.g.id+'</div>';
       gr.teams.forEach(x=>{
-        const nums=x.nums.map(([n,q])=>`#${n}${q>1?`<span class="q">×${q}</span>`:''}`).join(', ');
-        h+=`<div class="rep-team"><span class="rf">${x.t.flag}</span><span class="rn">${x.t.name}</span><span class="rnums">${nums}</span></div>`;
+        const nums=x.nums.map(([n,q])=>'#'+n+(q>1?'<span class="q">×'+q+'</span>':'')).join(', ');
+        h+='<div class="rep-team"><span class="rf">'+x.t.flag+'</span><span class="rn">'+x.t.name+'</span><span class="rnums">'+nums+'</span></div>';
       });
-      h+=`</div>`;
+      h+='</div>';
     });
   }
   $('repBody').innerHTML=h;$('report').classList.add('on');
 }
 function closeReport(){$('report').classList.remove('on');}
-function copyReport(){copyText(reportText(),'Report copied');}
+function copyReport(){copyText(reportText(),t('t_copied'));}
 function shareReport(){const txt=reportText();
-  if(navigator.share){navigator.share({title:'World Cup 2026 — Stickers I Need',text:txt}).catch(()=>{});}
-  else copyText(txt,'Report copied — paste to share');}
+  if(navigator.share){navigator.share({title:t('rep_h1'),text:txt}).catch(()=>{});}
+  else copyText(txt,t('t_copied'));}
 function printReport(){window.print();}
 
 /* ---------- settings ---------- */
 function openSettings(){$('tgtVal').textContent=state.target;$('settings').classList.add('on');}
 function closeSettings(){$('settings').classList.remove('on');save();go('dash');}
-function bumpTarget(d){state.target=Math.min(12,Math.max(1,state.target+d));$('tgtVal').textContent=state.target;save();}
-function resetAll(){if(confirm('Erase all sticker counts? This cannot be undone.')){state.counts={};save();$('settings').classList.remove('on');toast('All counts reset');go('dash');}}
+function bumpTarget(d){
+  if(observer){toast(t('t_locked'));return;}
+  state.target=Math.min(12,Math.max(1,state.target+d));save();
+  const tv=$('tgtVal');if(tv)tv.textContent=state.target;
+  renderDash();}
+function toggleObserver(){observer=!observer;updateLockUI();toast(observer?t('t_protected'):t('t_edit'));}
+function toggleAlbums(){$('albTitle').classList.toggle('collapsed');$('albumList').classList.toggle('collapsed');}
+function updateLockUI(){
+  const b=$('eyeBtn');if(b){b.textContent=observer?'🔒':'🔓';b.classList.toggle('editing',!observer);
+    b.title=observer?'Locked (view-only) — tap to unlock':'Unlocked (editing) — tap to lock';}
+  const h=$('regHint');if(h)h.textContent=observer?t('hint_locked'):t('hint_edit');}
+function resetAll(){if(observer){toast(t('t_unlock'));return;}if(confirm('Erase all sticker counts? This cannot be undone.')){state.counts={};save();$('settings').classList.remove('on');toast(t('t_reset'));go('dash');}}
 $('settings').addEventListener('click',e=>{if(e.target.id==='settings')closeSettings();});
 
 /* ---------- init ---------- */
-(async()=>{await load();renderDash();})();
+(async()=>{await load();applyI18n();})();
 </script>
 </body>
 </html>
